@@ -3,7 +3,8 @@ import { notFound } from '../../lib/errors.js';
 import { paginate, skipTake } from '../../lib/pagination.js';
 import { prisma } from '../../lib/prisma.js';
 import { audit, type Actor } from '../audit/log.js';
-import type { ProductInput, productListQuery } from './schemas.js';
+import { applyMovement } from '../stock/ledger.js';
+import type { ProductCreateInput, ProductInput, productListQuery } from './schemas.js';
 import type { z } from 'zod';
 
 const listInclude = {
@@ -58,11 +59,22 @@ export async function lookupProduct(code: string) {
   return product;
 }
 
-export async function createProduct(input: ProductInput, actor: Actor) {
+export async function createProduct(input: ProductCreateInput, actor: Actor) {
+  const { initialStock, initialCostCents, ...data } = input;
   return prisma.$transaction(async (tx) => {
-    const product = await tx.product.create({ data: input, include: listInclude });
+    const product = await tx.product.create({ data });
+    if (initialStock > 0) {
+      await applyMovement(tx, {
+        productId: product.id,
+        type: 'ADJUSTMENT_IN',
+        quantity: initialStock,
+        unitCostCents: initialCostCents,
+        userId: actor.id,
+        note: 'Saldo inicial',
+      });
+    }
     await audit(tx, actor, 'product.create', 'product', product.id, input);
-    return product;
+    return tx.product.findUniqueOrThrow({ where: { id: product.id }, include: listInclude });
   });
 }
 

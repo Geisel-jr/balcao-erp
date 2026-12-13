@@ -29,6 +29,13 @@ export const productBody = z.object({
 
 export type ProductInput = z.infer<typeof productBody>;
 
+export const productCreateBody = productBody.extend({
+  initialStock: z.number().int().min(0).max(1_000_000).default(0),
+  initialCostCents: z.number().int().min(0).max(100_000_000).default(0),
+});
+
+export type ProductCreateInput = z.infer<typeof productCreateBody>;
+
 export const productListQuery = z.object({
   search: z.string().trim().max(100).optional(),
   categoryId: z.uuid().optional(),

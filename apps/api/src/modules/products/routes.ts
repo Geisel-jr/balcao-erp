@@ -4,7 +4,7 @@ import { paginationQuery } from '../../lib/pagination.js';
 import { idParams } from '../../lib/schemas.js';
 import { actorOf } from '../audit/log.js';
 import { requirePermission } from '../auth/plugin.js';
-import { productBody, productListQuery } from './schemas.js';
+import { productBody, productCreateBody, productListQuery } from './schemas.js';
 import { createProduct, getProduct, listProducts, lookupProduct, updateProduct } from './service.js';
 
 const tags = ['Produtos'];
@@ -33,7 +33,7 @@ export const productRoutes: FastifyPluginAsyncZod = async (app) => {
     getProduct(req.params.id),
   );
 
-  app.post('/', { preValidation: write, schema: { tags, body: productBody } }, async (req, reply) =>
+  app.post('/', { preValidation: write, schema: { tags, body: productCreateBody } }, async (req, reply) =>
     reply.status(201).send(await createProduct(req.body, actorOf(req))),
   );
 
