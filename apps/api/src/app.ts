@@ -15,6 +15,7 @@ import { authPlugin } from './modules/auth/plugin.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { categoryRoutes } from './modules/categories/routes.js';
 import { productRoutes } from './modules/products/routes.js';
+import { purchaseRoutes } from './modules/purchases/routes.js';
 import { stockRoutes } from './modules/stock/routes.js';
 import { supplierRoutes } from './modules/suppliers/routes.js';
 
@@ -59,6 +60,7 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   await app.register(supplierRoutes, { prefix: '/api/suppliers' });
   await app.register(productRoutes, { prefix: '/api/products' });
   await app.register(stockRoutes, { prefix: '/api/stock' });
+  await app.register(purchaseRoutes, { prefix: '/api/purchases' });
 
   return app;
 }
