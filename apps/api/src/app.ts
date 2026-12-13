@@ -1,0 +1,53 @@
+import Fastify from 'fastify';
+import helmet from '@fastify/helmet';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { loadConfig } from './config.js';
+import { registerErrorHandling } from './lib/error-handler.js';
+
+z.config(z.locales.pt());
+
+export interface BuildAppOptions {
+  logger?: boolean;
+}
+
+export async function buildApp(opts: BuildAppOptions = {}) {
+  const config = loadConfig();
+  const app = Fastify({
+    logger: opts.logger ?? false,
+    trustProxy: true,
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+  registerErrorHandling(app);
+
+  await app.register(helmet, { contentSecurityPolicy: false });
+
+  if (config.NODE_ENV !== 'test') {
+    await app.register(swagger, {
+      openapi: {
+        info: {
+          title: 'Balcão API',
+          description: 'API do Mini-ERP de estoque e vendas. Autenticação por cookie httpOnly.',
+          version: '1.0.0',
+        },
+      },
+      transform: jsonSchemaTransform,
+    });
+    await app.register(swaggerUi, { routePrefix: '/api/docs' });
+  }
+
+  app.get('/api/health', { schema: { hide: true } }, () => ({ status: 'ok' }));
+
+  return app;
+}
+
+export type App = Awaited<ReturnType<typeof buildApp>>;
