@@ -17,8 +17,8 @@ jobs:
     name: Lint, tipos e build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -54,8 +54,8 @@ jobs:
       TEST_DATABASE_URL: postgresql://balcao:balcao@localhost:5432/balcao_test
       JWT_SECRET: segredo-de-ci-com-pelo-menos-32-caracteres
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
