@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp, type App } from '../src/app.js';
+import { prisma } from '../src/lib/prisma.js';
 import { loginAs, makeProduct, resetDb } from './helpers.js';
 
 let app: App;
@@ -70,6 +71,32 @@ describe('painel', () => {
     expect(d.stockValueDaily).toHaveLength(30);
     expect(d.stockValueDaily.at(-1)).toMatchObject({ valueCents: 18 * 600 + 14 * 200 });
     expect(d.stockValueDaily[0].date).toBe(d.range.from);
+  });
+
+  it('capital em estoque de hoje é o mesmo número do relatório de valorização', async () => {
+    const a = await makeProduct({ stockQty: 10, costCents: 500 });
+    // Entrada a outro custo: o custo médio arredonda (10×500 + 3×333) / 13 = 461,46 → 461
+    await app.inject({
+      method: 'POST',
+      url: '/api/stock/adjustments',
+      payload: {
+        productId: a.id,
+        type: 'ADJUSTMENT_IN',
+        quantity: 3,
+        unitCostCents: 333,
+        note: 'bonificação',
+      },
+      headers: { cookie: manager },
+    });
+    // Produto descontinuado com saldo ainda é capital na prateleira.
+    const old = await makeProduct({ stockQty: 4, costCents: 250 });
+    await prisma.product.update({ where: { id: old.id }, data: { active: false } });
+
+    const d = (await get('/api/reports/dashboard')).json();
+    const v = (await get('/api/reports/valuation')).json();
+    expect(v.totals.costValueCents).toBe(13 * 461 + 4 * 250);
+    expect(d.stockValueCents).toBe(v.totals.costValueCents);
+    expect(d.stockValueDaily.at(-1).valueCents).toBe(v.totals.costValueCents);
   });
 
   it('vendedor não vê relatórios (403)', async () => {

@@ -13,15 +13,30 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const navRef = useRef<HTMLElement>(null);
   const [marker, setMarker] = useState<{ top: number; height: number } | null>(null);
 
-  // O quadrado amarelo desliza até o item ativo.
-  useLayoutEffect(() => {
-    const active = navRef.current?.querySelector<HTMLElement>('a[aria-current="page"]');
-    setMarker(active ? { top: active.offsetTop, height: active.offsetHeight } : null);
-  }, [location.pathname]);
-
   const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(...i.any)) })).filter(
     (g) => g.items.length,
   );
+  const visibleKey = groups.map((g) => g.items.map((i) => i.to).join()).join('|');
+
+  // O quadrado amarelo desliza até o item ativo. Medido pela posição real na tela
+  // (relativa ao menu, somando a rolagem) e medido de novo quando a fonte termina de
+  // carregar ou o menu muda de tamanho: medir antes disso deixa o quadrado deslocado.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const measure = () => {
+      const active = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+      if (!active) return setMarker(null);
+      const top =
+        active.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop;
+      setMarker({ top, height: active.getBoundingClientRect().height });
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [location.pathname, visibleKey]);
 
   return (
     <div className="flex h-full flex-col bg-ultra text-white">

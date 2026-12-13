@@ -507,7 +507,7 @@ function ValuationTab() {
           {
             label: 'Valor de venda',
             value: formatMoney(t.saleValueCents),
-            note: `${formatQty(t.products)} produtos ativos`,
+            note: `${formatQty(t.products)} produtos (inclui inativos com saldo)`,
           },
           {
             label: 'Margem potencial',

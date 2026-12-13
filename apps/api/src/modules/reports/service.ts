@@ -77,17 +77,21 @@ export async function dashboard(r: DateRange) {
       GROUP BY c.id
       ORDER BY revenue DESC`,
       prisma.$queryRaw<{ low_stock: number; stock_value: bigint }[]>`
-      SELECT COUNT(*) FILTER (WHERE min_stock > 0 AND stock_qty <= min_stock)::int AS low_stock,
+      SELECT COUNT(*) FILTER (WHERE active AND min_stock > 0 AND stock_qty <= min_stock)::int AS low_stock,
+             -- Produto inativo com saldo ainda é capital parado na prateleira.
              COALESCE(SUM(stock_qty::bigint * cost_cents), 0)::bigint AS stock_value
-      FROM products
-      WHERE active`,
-      // Capital em estoque ao fim de cada dia, reconstruído pelo livro-razão:
-      // saldo de abertura + soma diária de (quantidade × custo do movimento), acumulada.
+      FROM products`,
+      // Capital em estoque ao fim de cada dia. Parte do valor de hoje (saldo × custo médio)
+      // e volta no tempo desfazendo os fluxos do livro-razão (quantidade × custo do movimento)
+      // registrados depois de cada dia. O último ponto é exatamente a valorização atual.
       prisma.$queryRaw<{ date: string; value: bigint }[]>`
-      WITH opening AS (
+      WITH current_value AS (
+        SELECT COALESCE(SUM(stock_qty::bigint * cost_cents), 0) AS v FROM products
+      ),
+      after_range AS (
         SELECT COALESCE(SUM(m.quantity::bigint * COALESCE(m.unit_cost_cents, 0)), 0) AS v
         FROM stock_movements m
-        WHERE m.created_at < (${r.from}::date)::timestamp AT TIME ZONE ${STORE_TZ}
+        WHERE m.created_at >= (${r.to}::date + 1)::timestamp AT TIME ZONE ${STORE_TZ}
       ),
       per_day AS (
         SELECT (m.created_at AT TIME ZONE ${STORE_TZ})::date AS day,
@@ -98,7 +102,10 @@ export async function dashboard(r: DateRange) {
         GROUP BY 1
       )
       SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
-             ((SELECT v FROM opening) + SUM(COALESCE(per_day.v, 0)) OVER (ORDER BY d.day))::bigint AS value
+             ((SELECT v FROM current_value) - (SELECT v FROM after_range)
+               - COALESCE(SUM(COALESCE(per_day.v, 0)) OVER (
+                   ORDER BY d.day DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0)
+             )::bigint AS value
       FROM generate_series(${r.from}::date, ${r.to}::date, interval '1 day') AS d(day)
       LEFT JOIN per_day ON per_day.day = d.day::date
       ORDER BY d.day`,
@@ -318,7 +325,7 @@ export async function valuationReport() {
            COALESCE(SUM(p.stock_qty::bigint * p.cost_cents), 0)::bigint AS cost_value,
            COALESCE(SUM(p.stock_qty::bigint * p.price_cents), 0)::bigint AS sale_value
     FROM categories c
-    JOIN products p ON p.category_id = c.id AND p.active
+    JOIN products p ON p.category_id = c.id AND (p.active OR p.stock_qty > 0)
     GROUP BY c.id
     ORDER BY cost_value DESC, c.name`;
   const data = rows.map((row) => {
