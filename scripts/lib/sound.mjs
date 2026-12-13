@@ -125,6 +125,25 @@ function bell(freq, { seconds = 1.4, tau = 0.5, level = 0.3 } = {}) {
   return out;
 }
 
+/** Clique de mouse/trackpad: estalo curto e agudo, e a soltura logo depois. */
+function mouseClick(rng) {
+  const n = Math.round(0.1 * SR);
+  const out = new Float32Array(n);
+  const snap = highpass(noise(rng, n), 2500);
+  const f = 1500 + rng() * 400;
+  const release = Math.round((0.055 + rng() * 0.02) * SR);
+  for (let i = 0; i < n; i++) {
+    const t = i / SR;
+    out[i] =
+      0.5 * snap[i] * Math.exp(-t / 0.0007) + 0.35 * Math.sin(TAU * f * t) * Math.exp(-t / 0.004);
+    if (i >= release) {
+      const r = (i - release) / SR;
+      out[i] += 0.22 * snap[i - release] * Math.exp(-r / 0.0006);
+    }
+  }
+  return out;
+}
+
 function tick(rng) {
   const n = Math.round(0.03 * SR);
   const out = new Float32Array(n);
@@ -187,7 +206,8 @@ function thinTicks(cues) {
 
 /**
  * @param {{ duration: number, cues: { t: number, type: string, key?: string }[], seed?: number }} opts
- *   tipos: key (char|punct|space|enter), open, termopen, caption, tick, success, intro, outro
+ *   tipos: key (char|punct|space|enter), click, open, termopen, caption, tick, success,
+ *   intro, outro
  * @returns {[Float32Array, Float32Array]} canais esquerdo e direito
  */
 export function renderSoundtrack({ duration, cues, seed = 7 }) {
@@ -227,6 +247,9 @@ export function renderSoundtrack({ duration, cues, seed = 7 }) {
         break;
       case 'caption':
         add(cue.t, bell(1174.66, { seconds: 0.6, tau: 0.12, level: 0.1 }), { pan: 0.3 });
+        break;
+      case 'click':
+        add(cue.t, mouseClick(rng), { pan: (rng() - 0.5) * 0.3 });
         break;
       case 'tick':
         add(cue.t, tick(rng), { pan: (rng() - 0.5) * 0.6 });
@@ -330,4 +353,77 @@ export function gainForLoudness(file, targetLufs) {
     gain += miss;
   }
   return gain;
+}
+
+// ───────────────────────────────── Batidas ────────────────────────────────────
+/** Decodifica o áudio (de um arquivo de áudio ou vídeo) em mono, float, `rate` Hz. */
+export function decodeMono(file, rate = 4000) {
+  const out = spawnSync(
+    findFfmpeg(),
+    ['-v', 'error', '-i', file, '-map', 'a:0', '-ac', '1', '-ar', String(rate), '-f', 'f32le', '-'],
+    { maxBuffer: 1 << 30 },
+  );
+  if (out.status !== 0) throw new Error(`Não consegui ler o áudio de ${file}`);
+  const buf = out.stdout;
+  return new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.length / 4));
+}
+
+/**
+ * Grade de pulsos fortes da música (bumbo e graves): período e fase que melhor batem
+ * com os ataques abaixo de 180 Hz. Devolve os instantes de cada pulso.
+ */
+export function beatGrid(file) {
+  const rate = 4000;
+  const x = decodeMono(file, rate);
+  const duration = x.length / rate;
+  // Passa-faixa 30–180 Hz com dois filtros de um polo; envelope em janelas de 5 ms.
+  const aHi = Math.exp((-TAU * 180) / rate);
+  const aLo = Math.exp((-TAU * 30) / rate);
+  let l1 = 0;
+  let l2 = 0;
+  const hop = 20;
+  const env = [];
+  let acc = 0;
+  for (let i = 0; i < x.length; i++) {
+    l1 = (1 - aHi) * x[i] + aHi * l1;
+    l2 = (1 - aLo) * x[i] + aLo * l2;
+    acc += (l1 - l2) ** 2;
+    if ((i + 1) % hop === 0) {
+      env.push(Math.sqrt(acc / hop));
+      acc = 0;
+    }
+  }
+  const dt = hop / rate;
+  const onset = env.map((v, i) => (i ? Math.max(0, v - env[i - 1]) : 0));
+  const score = (period, phase) => {
+    let sum = 0;
+    let count = 0;
+    for (let t = phase; t < duration; t += period, count++) {
+      const i = Math.round(t / dt);
+      let peak = 0;
+      for (let j = Math.max(0, i - 2); j <= i + 2 && j < onset.length; j++) {
+        peak = Math.max(peak, onset[j]);
+      }
+      sum += peak;
+    }
+    return sum / Math.max(1, count);
+  };
+  let best = { s: -1, period: 0, phase: 0 };
+  // Pulso forte entre 0,75 e 1,4 s (≈ 43–80 por minuto; em geral a cada 2 tempos). Passos
+  // finos: 1 ms de erro no período já desloca a fase em 0,07 s ao fim de 70 pulsos.
+  for (let period = 0.75; period <= 1.4; period += 0.001) {
+    for (let phase = 0; phase < period; phase += 0.005) {
+      const sc = score(period, phase);
+      if (sc > best.s) best = { s: sc, period, phase };
+    }
+  }
+  for (let period = best.period - 0.001; period <= best.period + 0.001; period += 0.0001) {
+    for (let phase = best.phase - 0.01; phase <= best.phase + 0.01; phase += 0.001) {
+      const sc = score(period, phase);
+      if (sc > best.s) best = { s: sc, period, phase };
+    }
+  }
+  const pulses = [];
+  for (let t = best.phase; t < duration; t += best.period) pulses.push(t);
+  return { period: best.period, phase: best.phase, pulses, duration };
 }

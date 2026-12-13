@@ -11,7 +11,6 @@
  *   cd apps/api && npx vitest run --reporter=verbose > ../../media/test-output.txt
  */
 /* global window */
-import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -22,10 +21,11 @@ import { editorHtml } from './lib/editor.mjs';
 import {
   assemble,
   cover,
-  findFfmpeg,
   launchBrowser,
   layout,
   recordingContext,
+  syncFrame,
+  trimAfterSync,
 } from './lib/recorder.mjs';
 import { gainForLoudness, renderSoundtrack, writeWav } from './lib/sound.mjs';
 
@@ -315,46 +315,10 @@ async function recordEditor(browser, format, steps) {
   const video = page.video();
   await context.close();
   const file = await save(video.path(), 'editor');
-  const syncAt = syncFrame(file);
-  // Corta o marcador: o trecho começa 4 quadros (25 fps) depois da virada. O corte cai
-  // exatamente sobre um quadro; fora da grade, o assemble adiantaria a imagem em até 40 ms.
-  return { file, trim: Math.round((syncAt + 0.16) * 25) / 25, events, syncAt };
-}
-
-/**
- * Instante (s), no vídeo bruto, em que o marcador amarelo do editor some (evento
- * "sync"): a âncora entre o relógio da página e o tempo do vídeo.
- */
-function syncFrame(file) {
-  // Caminho relativo (cwd = RAW): o filtro não aceita "C:" sem escapes.
-  spawnSync(
-    findFfmpeg(),
-    [
-      '-v',
-      'error',
-      '-y',
-      '-i',
-      file,
-      '-vf',
-      'scale=64:-1,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=stats.txt',
-      '-f',
-      'null',
-      '-',
-    ],
-    { cwd: RAW },
-  );
-  const frames = [];
-  for (const line of readFileSync(join(RAW, 'stats.txt'), 'utf8').split('\n')) {
-    const pts = /pts_time:([\d.]+)/.exec(line);
-    if (pts) frames.push({ t: Number(pts[1]) });
-    const yavg = /YAVG=([\d.]+)/.exec(line);
-    if (yavg && frames.length) frames.at(-1).y = Number(yavg[1]);
-  }
-  // Amarelo #f5b800 tem luma ~180; a página em branco ~255 e o editor ~20.
-  const yellow = frames.findIndex((f) => f.y > 150 && f.y < 215);
-  const after = frames.findIndex((f, i) => i > yellow && f.y < 100);
-  if (yellow < 0 || after < 0) throw new Error(`Marcador de sincronia não encontrado em ${file}`);
-  return frames[after].t;
+  const syncAt = syncFrame(file, RAW);
+  // Corta o marcador. O corte cai sobre um quadro: fora da grade, o assemble adiantaria
+  // a imagem em até 40 ms em relação à trilha.
+  return { file, trim: trimAfterSync(syncAt), events, syncAt };
 }
 
 /** Converte os eventos do editor e dos cartões em deixas da trilha, no tempo final. */

@@ -7,7 +7,7 @@
  */
 /* global window, document */
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
@@ -199,6 +199,65 @@ export async function signIn(context, base, email) {
 }
 
 // ──────────────────────────────── Direção ─────────────────────────────────────
+// ───────────────────────────── Sincronia de som ───────────────────────────────
+/**
+ * Marcador de sincronia: a tela fica amarela por um instante e some num horário
+ * registrado pela página. syncFrame acha essa virada no vídeo bruto, o que amarra o
+ * relógio da página ao tempo do vídeo; o trecho é cortado logo depois, fora do vídeo.
+ */
+export async function flashSyncMark(page, ms = 400) {
+  await page.evaluate(() => {
+    const mark = document.createElement('div');
+    mark.id = '__sync-mark';
+    mark.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#f5b800';
+    document.body.appendChild(mark);
+  });
+  await wait(ms);
+  return page.evaluate(() => {
+    document.getElementById('__sync-mark')?.remove();
+    return Date.now();
+  });
+}
+
+/**
+ * Instante (s), no vídeo bruto, em que o marcador amarelo some. Reconhece o amarelo
+ * pela cor (U baixo), então funciona sobre telas claras ou escuras.
+ */
+export function syncFrame(file, workDir) {
+  // Caminho relativo (cwd = workDir): o filtro não aceita "C:" sem escapes.
+  spawnSync(
+    findFfmpeg(),
+    [
+      '-v',
+      'error',
+      '-y',
+      '-i',
+      file,
+      '-vf',
+      'scale=64:-1,signalstats,metadata=print:key=lavfi.signalstats.UAVG:file=sync-stats.txt',
+      '-f',
+      'null',
+      '-',
+    ],
+    { cwd: workDir },
+  );
+  const frames = [];
+  for (const line of readFileSync(join(workDir, 'sync-stats.txt'), 'utf8').split('\n')) {
+    const pts = /pts_time:([\d.]+)/.exec(line);
+    if (pts) frames.push({ t: Number(pts[1]) });
+    const u = /UAVG=([\d.]+)/.exec(line);
+    if (u && frames.length) frames.at(-1).u = Number(u[1]);
+  }
+  // Amarelo #f5b800 tem U ~26; telas do app e o editor ficam perto de 128 ou acima.
+  const yellow = frames.findIndex((f) => f.u < 60);
+  const after = frames.findIndex((f, i) => i > yellow && f.u > 90);
+  if (yellow < 0 || after < 0) throw new Error(`Marcador de sincronia não encontrado em ${file}`);
+  return frames[after].t;
+}
+
+/** Corte logo depois do marcador, sobre a grade de 25 quadros/s do vídeo bruto. */
+export const trimAfterSync = (syncAt) => Math.round((syncAt + 0.16) * 25) / 25;
+
 export function createDirector(page, { mobile = false } = {}) {
   const size = page.viewportSize();
   let pointer = { x: size.width / 2, y: size.height / 2 };
@@ -329,12 +388,17 @@ export const FADE = 0.35;
  */
 export const MASTER_CHAIN = 'lowpass=f=15000:p=2,alimiter=limit=0.79:level=false';
 
+/** Duração útil do trecho bruto depois do corte inicial. */
+export function naturalLength(part) {
+  return Math.max(0.5, probeDuration(part.file) - part.trim);
+}
+
 /**
  * Onde cada trecho começa no vídeo montado (as transições sobrepõem FADE segundos).
  * Um instante `t` do arquivo bruto do trecho i fica em `starts[i] + t - parts[i].trim`.
  */
 export function layout(parts) {
-  const durations = parts.map((p) => Math.max(0.5, probeDuration(p.file) - p.trim));
+  const durations = parts.map((p) => p.length ?? naturalLength(p));
   const starts = [];
   let total = 0;
   durations.forEach((d, i) => {
@@ -356,7 +420,12 @@ export function assemble(parts, out, { width, height, audio } = {}) {
   parts.forEach((p, i) => {
     inputs.push('-ss', p.trim.toFixed(2), '-i', p.file);
     filters.push(
-      `[${i}:v]fps=30,scale=${width}:${height}:flags=lanczos,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[v${i}]`,
+      `[${i}:v]fps=30,scale=${width}:${height}:flags=lanczos,setsar=1,format=yuv420p,setpts=PTS-STARTPTS` +
+        // `length` encurta o trecho ou congela o último quadro até a duração pedida.
+        (p.length
+          ? `,tpad=stop_mode=clone:stop_duration=${(p.length + 1).toFixed(2)},trim=duration=${p.length.toFixed(3)},setpts=PTS-STARTPTS`
+          : '') +
+        `[v${i}]`,
     );
   });
   let last = 'v0';

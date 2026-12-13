@@ -10,7 +10,10 @@
  * cerca de um minuto no layout de desktop. Requer ffmpeg (variável FFMPEG ou no PATH).
  *
  * SOCIAL_ONLY=instagram|linkedin grava só um dos formatos.
+ * SOCIAL_MUSIC=<arquivo> gera também reel-balcao-musica.mp4: as transições caem nos
+ * pulsos fortes da música e os cliques e teclas das cenas soam sincronizados por baixo.
  */
+/* global window, addEventListener */
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,11 +23,19 @@ import {
   attachDebugLogging,
   cover,
   createDirector,
+  FADE,
+  ffmpeg,
+  flashSyncMark,
   launchBrowser,
+  layout,
+  naturalLength,
   recordingContext,
   signIn,
+  syncFrame,
+  trimAfterSync,
   wait,
 } from './lib/recorder.mjs';
+import { beatGrid, gainForLoudness, renderSoundtrack, writeWav } from './lib/sound.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -42,18 +53,28 @@ const FORMATS = {
 // ─────────────────────────────── Gravação ─────────────────────────────────────
 let counter = 0;
 
-/** Grava uma cena do app. Devolve o arquivo e quanto cortar do início (página carregando). */
+/**
+ * Grava uma cena do app. Devolve o arquivo, quanto cortar do início (página carregando e
+ * marcador de sincronia) e os cliques e teclas com o horário da página, para a trilha.
+ */
 async function recordScene(browser, format, name, { start, as = ADMIN }, scene) {
   const fmt = FORMATS[format];
   const context = await recordingContext(browser, { ...fmt, dir: RAW });
   await signIn(context, BASE, as);
+  const events = [];
+  await context.exposeBinding('__sfx', (_source, event) => events.push(event));
+  await context.addInitScript(() => {
+    const log = (event) => window.__sfx?.({ ...event, t: Date.now() });
+    addEventListener('pointerdown', () => log({ type: 'click' }), true);
+    addEventListener('keydown', (e) => log({ type: 'key', key: e.key }), true);
+  });
   const page = await context.newPage();
   attachDebugLogging(page, BASE);
-  const t0 = Date.now();
   await page.goto(`${BASE}${start}`);
   await page.waitForLoadState('networkidle');
   await wait(300);
-  const trim = (Date.now() - t0) / 1000;
+  const syncT = await flashSyncMark(page);
+  await wait(200);
   const d = createDirector(page, { mobile: fmt.mobile });
   const video = page.video();
   try {
@@ -64,7 +85,15 @@ async function recordScene(browser, format, name, { start, as = ADMIN }, scene) 
   const file = join(RAW, `${String(++counter).padStart(2, '0')}-${name}.webm`);
   await rename(await video.path(), file);
   console.log(`  cena gravada: ${name}`);
-  return { file, trim };
+  const syncAt = syncFrame(file, RAW);
+  return {
+    file,
+    trim: trimAfterSync(syncAt),
+    kind: 'scene',
+    syncT,
+    syncAt,
+    events: events.filter((e) => e.t > syncT),
+  };
 }
 
 async function recordCard(browser, format, name, card, seconds) {
@@ -73,7 +102,7 @@ async function recordCard(browser, format, name, card, seconds) {
   await context.close();
   const file = join(RAW, `${String(++counter).padStart(2, '0')}-${name}.webm`);
   await rename(path, file);
-  return { file, trim: 0.15 };
+  return { file, trim: 0.15, kind: 'card' };
 }
 
 /** Devolve ao Vendedor a permissão de vender (as cenas de permissões a retiram). */
@@ -89,6 +118,38 @@ async function restoreSellerSales(browser) {
   }
   await context.close();
 }
+
+/**
+ * Cada gravação do caixa vende os mesmos produtos; sem reposição, o estoque acaba e a
+ * API recusa a venda (409). Antes de gravar, dá entrada por ajuste no que estiver baixo,
+ * como o gerente faria na tela de estoque.
+ */
+async function ensureStock(browser, searches, min = 30) {
+  const context = await browser.newContext();
+  await signIn(context, BASE, ADMIN);
+  for (const search of searches) {
+    const res = await context.request.get(
+      `${BASE}/api/products?search=${encodeURIComponent(search)}&pageSize=1`,
+    );
+    const product = (await res.json()).data[0];
+    if (!product || product.stockQty >= min) continue;
+    const added = await context.request.post(`${BASE}/api/stock/adjustments`, {
+      data: {
+        productId: product.id,
+        type: 'ADJUSTMENT_IN',
+        quantity: min * 2 - product.stockQty,
+        unitCostCents: product.costCents,
+        note: 'Reposição para gravar os vídeos de demonstração',
+      },
+    });
+    if (!added.ok()) throw new Error(`Não consegui repor ${product.name}: ${added.status()}`);
+    console.log(`  estoque reposto: ${product.name} (${product.stockQty} → ${min * 2})`);
+  }
+  await context.close();
+}
+
+/** Produtos que a cena do caixa vende. */
+const POS_PRODUCTS = ['arroz branco', 'refrigerante cola', 'feijão carioca'];
 
 async function barcodeOf(page, search) {
   const res = await page.request.get(
@@ -224,10 +285,107 @@ async function sceneAudit(page, d) {
   await d.click(page.getByRole('button', { name: /Detalhes/ }).first(), 2200);
 }
 
+// ─────────────────────────── Reel no ritmo da música ──────────────────────────
+/** Música do Reel (arquivo de áudio, ou vídeo com a música): ativa a versão com som. */
+const MUSIC = process.env.SOCIAL_MUSIC;
+/** Cliques e teclas ficam por baixo da música. */
+const SFX_DB = -7;
+/**
+ * Quanto cada parte pode encurtar (no fim) ou congelar o último quadro para cair na
+ * batida. As cenas terminam com 2,2–2,6 s parados numa legenda, então perdem até 0,8 s
+ * sem cortar ação.
+ */
+const STRETCH = { card: { cut: 0.5, hold: 1 }, scene: { cut: 0.8, hold: 1 } };
+/** O cartão final fica pelo menos isso na tela antes de a música acabar. */
+const OUTRO_MIN = 2.3;
+
+/**
+ * Ajusta a duração das partes para o meio de cada transição cair num pulso forte da
+ * música. Planeja de trás para frente: o cartão final entra no último pulso que ainda
+ * deixa OUTRO_MIN segundos de música, e a diferença em relação ao tempo natural é
+ * distribuída ao longo do vídeo antes de cada transição encaixar na batida mais perto.
+ */
+function alignToBeats(parts, grid) {
+  const natural = parts.map(naturalLength);
+  const n = parts.length;
+  // Meio de cada transição no tempo natural.
+  const mids = [];
+  let start = 0;
+  for (let i = 0; i < n - 1; i++) {
+    mids.push(start + natural[i] - FADE / 2);
+    start += natural[i] - FADE;
+  }
+  const lastMid = mids.at(-1);
+  const goal = grid.pulses.filter((b) => b <= grid.duration - OUTRO_MIN + FADE / 2).at(-1);
+  const shift = goal - lastMid;
+
+  const timed = parts.map((p) => ({ ...p }));
+  const report = [];
+  start = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const { cut, hold } = STRETCH[parts[i].kind];
+    const want = i === n - 2 ? goal : mids[i] + shift * (mids[i] / lastMid);
+    const lo = start + natural[i] - cut - FADE / 2;
+    const hi = start + natural[i] + hold - FADE / 2;
+    const options = grid.pulses.filter((b) => b >= lo && b <= hi);
+    const beat = options.length
+      ? options.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a))
+      : Math.min(Math.max(want, lo), hi);
+    if (!options.length) console.warn(`  transição ${i + 1} fora da batida (${want.toFixed(2)}s)`);
+    timed[i].length = beat + FADE / 2 - start;
+    report.push(`${beat.toFixed(2)}s (${(timed[i].length - natural[i]).toFixed(2)})`);
+    start = beat - FADE / 2;
+  }
+  timed[n - 1].length = Math.max(1.5, grid.duration - start);
+  console.log(`  transições (ajuste de cada parte): ${report.join(', ')}`);
+  console.log(
+    `  cartão final: ${timed[n - 1].length.toFixed(2)} s; total ${grid.duration.toFixed(2)} s`,
+  );
+  return timed;
+}
+
+/** Música + cliques e teclas das cenas, no tempo final. */
+function reelSoundtrack(parts) {
+  const { starts, total } = layout(parts);
+  const cues = [];
+  parts.forEach((part, i) => {
+    for (const e of part.events ?? []) {
+      const local = (e.t - part.syncT) / 1000 + part.syncAt - part.trim;
+      if (local < 0 || local > part.length - FADE / 2) continue;
+      const t = starts[i] + local;
+      if (e.type === 'click') cues.push({ type: 'click', t });
+      if (e.type === 'key') {
+        const key = e.key === 'Enter' ? 'enter' : e.key === ' ' ? 'space' : 'char';
+        cues.push({ type: 'key', key, t });
+      }
+    }
+  });
+  const sfx = join(RAW, 'cliques.wav');
+  writeWav(sfx, renderSoundtrack({ duration: total, cues }));
+  const mix = join(RAW, 'reel-mix.wav');
+  const ok = ffmpeg([
+    '-i',
+    MUSIC,
+    '-i',
+    sfx,
+    '-filter_complex',
+    `[0:a:0]atrim=0:${total.toFixed(3)},asetpts=PTS-STARTPTS,aresample=48000,` +
+      `aformat=channel_layouts=stereo,afade=t=out:st=${(total - 0.6).toFixed(3)}:d=0.6[m];` +
+      `[1:a]volume=${SFX_DB}dB[s];[m][s]amix=inputs=2:normalize=0:duration=first[a]`,
+    '-map',
+    '[a]',
+    mix,
+  ]);
+  if (!ok) throw new Error('ffmpeg falhou ao mixar a música');
+  console.log(`  trilha: música + ${cues.length} cliques e teclas`);
+  return { file: mix, gainDb: gainForLoudness(mix, -14) };
+}
+
 // ──────────────────────────────── Roteiros ────────────────────────────────────
 async function instagram() {
   console.log('Instagram (1080×1920)…');
   const browser = await launchBrowser({ scale: FORMATS.vertical.scale });
+  await ensureStock(browser, POS_PRODUCTS);
   const card = (name, title, subtitle, seconds = 2.4) =>
     recordCard(browser, 'vertical', name, { title, subtitle }, seconds);
   const end = () =>
@@ -307,11 +465,15 @@ async function instagram() {
     await mkdir(dir, { recursive: true });
     const size = { width: 1080, height: 1920 };
     for (const c of clips) assemble([c.title, c.body, outro], join(dir, `${c.slug}.mp4`), size);
-    assemble(
-      [intro, ...clips.flatMap((c) => [c.title, c.body]), outro],
-      join(dir, 'reel-balcao.mp4'),
-      size,
-    );
+    const reel = [intro, ...clips.flatMap((c) => [c.title, c.body]), outro];
+    assemble(reel, join(dir, 'reel-balcao.mp4'), size);
+    if (MUSIC) {
+      const timed = alignToBeats(reel, beatGrid(MUSIC));
+      assemble(timed, join(dir, 'reel-balcao-musica.mp4'), {
+        ...size,
+        audio: reelSoundtrack(timed),
+      });
+    }
     cover(intro, join(dir, 'capa.png'));
   } finally {
     await restoreSellerSales(browser).catch(() => undefined);
@@ -322,6 +484,7 @@ async function instagram() {
 async function linkedin() {
   console.log('LinkedIn (1920×1080)…');
   const browser = await launchBrowser({ scale: FORMATS.wide.scale });
+  await ensureStock(browser, POS_PRODUCTS);
   try {
     const intro = await recordCard(
       browser,
