@@ -1,12 +1,14 @@
 export type CsvCell = string | number | null | undefined;
 
 const FORMULA_START = /^[=+\-@\t\r]/;
+/** Número no formato pt-BR ("-1,50", "-3"): é dado, não fórmula. */
+const PT_NUMBER = /^-?\d+(,\d+)?$/;
 
 function cell(value: CsvCell): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'number') return String(value);
   // Evita que o Excel interprete texto como fórmula (injeção de CSV).
-  const text = FORMULA_START.test(value) ? `'${value}` : value;
+  const text = FORMULA_START.test(value) && !PT_NUMBER.test(value) ? `'${value}` : value;
   return /[;"\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

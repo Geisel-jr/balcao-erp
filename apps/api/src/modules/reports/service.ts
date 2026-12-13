@@ -36,10 +36,11 @@ export async function dashboard(r: DateRange) {
   const days = daysBetween(r.from, r.to);
   const previousRange = { from: addDays(r.from, -days), to: addDays(r.from, -1) };
 
-  const [current, previous, daily, top, byPayment, byCategory, [stock]] = await Promise.all([
-    periodTotals(r),
-    periodTotals(previousRange),
-    prisma.$queryRaw<{ date: string; revenue: bigint; sales_count: number }[]>`
+  const [current, previous, daily, top, byPayment, byCategory, [stock], stockDaily] =
+    await Promise.all([
+      periodTotals(r),
+      periodTotals(previousRange),
+      prisma.$queryRaw<{ date: string; revenue: bigint; sales_count: number }[]>`
       SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
              COALESCE(SUM(s.total_cents), 0)::bigint AS revenue,
              COUNT(s.id)::int AS sales_count
@@ -48,9 +49,9 @@ export async function dashboard(r: DateRange) {
         ON s.status = 'COMPLETED' AND (s.created_at AT TIME ZONE ${STORE_TZ})::date = d.day::date
       GROUP BY d.day
       ORDER BY d.day`,
-    prisma.$queryRaw<
-      { product_id: string; sku: string; name: string; quantity: number; revenue: bigint }[]
-    >`
+      prisma.$queryRaw<
+        { product_id: string; sku: string; name: string; quantity: number; revenue: bigint }[]
+      >`
       SELECT p.id AS product_id, p.sku, p.name,
              SUM(si.quantity)::int AS quantity, SUM(si.total_cents)::bigint AS revenue
       FROM sale_items si
@@ -60,13 +61,13 @@ export async function dashboard(r: DateRange) {
       GROUP BY p.id
       ORDER BY revenue DESC, p.name
       LIMIT 5`,
-    prisma.$queryRaw<{ method: string; revenue: bigint; sales_count: number }[]>`
+      prisma.$queryRaw<{ method: string; revenue: bigint; sales_count: number }[]>`
       SELECT s.payment_method::text AS method, SUM(s.total_cents)::bigint AS revenue, COUNT(*)::int AS sales_count
       FROM sales s
       WHERE s.status = 'COMPLETED' AND ${inRange(r)}
       GROUP BY s.payment_method
       ORDER BY revenue DESC`,
-    prisma.$queryRaw<{ category_id: string; name: string; revenue: bigint }[]>`
+      prisma.$queryRaw<{ category_id: string; name: string; revenue: bigint }[]>`
       SELECT c.id AS category_id, c.name, SUM(si.total_cents)::bigint AS revenue
       FROM sale_items si
       JOIN sales s ON s.id = si.sale_id
@@ -75,12 +76,33 @@ export async function dashboard(r: DateRange) {
       WHERE s.status = 'COMPLETED' AND ${inRange(r)}
       GROUP BY c.id
       ORDER BY revenue DESC`,
-    prisma.$queryRaw<{ low_stock: number; stock_value: bigint }[]>`
+      prisma.$queryRaw<{ low_stock: number; stock_value: bigint }[]>`
       SELECT COUNT(*) FILTER (WHERE min_stock > 0 AND stock_qty <= min_stock)::int AS low_stock,
              COALESCE(SUM(stock_qty::bigint * cost_cents), 0)::bigint AS stock_value
       FROM products
       WHERE active`,
-  ]);
+      // Capital em estoque ao fim de cada dia, reconstruído pelo livro-razão:
+      // saldo de abertura + soma diária de (quantidade × custo do movimento), acumulada.
+      prisma.$queryRaw<{ date: string; value: bigint }[]>`
+      WITH opening AS (
+        SELECT COALESCE(SUM(m.quantity::bigint * COALESCE(m.unit_cost_cents, 0)), 0) AS v
+        FROM stock_movements m
+        WHERE m.created_at < (${r.from}::date)::timestamp AT TIME ZONE ${STORE_TZ}
+      ),
+      per_day AS (
+        SELECT (m.created_at AT TIME ZONE ${STORE_TZ})::date AS day,
+               SUM(m.quantity::bigint * COALESCE(m.unit_cost_cents, 0)) AS v
+        FROM stock_movements m
+        WHERE m.created_at >= (${r.from}::date)::timestamp AT TIME ZONE ${STORE_TZ}
+          AND m.created_at < (${r.to}::date + 1)::timestamp AT TIME ZONE ${STORE_TZ}
+        GROUP BY 1
+      )
+      SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
+             ((SELECT v FROM opening) + SUM(COALESCE(per_day.v, 0)) OVER (ORDER BY d.day))::bigint AS value
+      FROM generate_series(${r.from}::date, ${r.to}::date, interval '1 day') AS d(day)
+      LEFT JOIN per_day ON per_day.day = d.day::date
+      ORDER BY d.day`,
+    ]);
 
   return {
     range: r,
@@ -89,6 +111,7 @@ export async function dashboard(r: DateRange) {
     lowStockCount: stock?.low_stock ?? 0,
     stockValueCents: n(stock?.stock_value),
     previous,
+    stockValueDaily: stockDaily.map((d) => ({ date: d.date, valueCents: n(d.value) })),
     dailySales: daily.map((d) => ({
       date: d.date,
       revenueCents: n(d.revenue),

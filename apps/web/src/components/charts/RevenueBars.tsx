@@ -43,14 +43,6 @@ export function RevenueBars({
             axisLine={false}
             tickLine={false}
             width={44}
-            label={{
-              value: 'R$',
-              position: 'insideTopLeft',
-              offset: 0,
-              dy: -4,
-              fill: 'var(--color-ink-3)',
-              fontSize: 12,
-            }}
           />
           <Tooltip
             cursor={{ fill: 'var(--color-ultra-50)' }}

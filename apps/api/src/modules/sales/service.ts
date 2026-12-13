@@ -153,6 +153,13 @@ export async function cancelSale(
     const sale = await tx.sale.findUniqueOrThrow({ where: { id }, include: { items: true } });
     if (sale.status === 'CANCELED') throw conflict('Esta venda já foi cancelada.');
 
+    // Mesma ordem de trava da venda (por id), senão um cancelamento e uma venda
+    // simultâneos dos mesmos produtos podem se bloquear em ciclo.
+    await lockProducts(
+      tx,
+      sale.items.map((i) => i.productId),
+    );
+
     for (const item of sale.items) {
       await applyMovement(tx, {
         productId: item.productId,

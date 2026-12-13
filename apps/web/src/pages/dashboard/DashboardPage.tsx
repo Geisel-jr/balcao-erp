@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { RankBars } from '../../components/charts/RankBars';
 import { RevenueBars } from '../../components/charts/RevenueBars';
+import { StockValueSteps } from '../../components/charts/StockValueSteps';
 import { PageBody, PageHeader, Panel } from '../../components/layout/PageHeader';
 import { DateRangeControl, lastDays, type Range } from '../../components/ui/DateRange';
 import { Delta } from '../../components/ui/Delta';
@@ -83,18 +84,32 @@ export default function DashboardPage() {
               ]}
             />
 
+            <Panel title="Faturamento por dia (R$)">
+              <RevenueBars data={d.dailySales} />
+            </Panel>
+
             <Panel
-              title="Faturamento por dia"
+              title="Capital em estoque"
               actions={
                 <span className="text-[13px] text-ink-3">
-                  Estoque valorizado a custo:{' '}
+                  Hoje{' '}
                   <span className="num font-semibold text-ink">
-                    {formatMoney(d.stockValueCents)}
+                    {formatMoney(d.stockValueDaily.at(-1)?.valueCents ?? d.stockValueCents)}
                   </span>
+                  {d.stockValueDaily.length > 1 && (
+                    <>
+                      {' · '}
+                      <Delta
+                        current={d.stockValueDaily.at(-1)!.valueCents}
+                        previous={d.stockValueDaily[0]!.valueCents}
+                        label="no período"
+                      />
+                    </>
+                  )}
                 </span>
               }
             >
-              <RevenueBars data={d.dailySales} />
+              <StockValueSteps data={d.stockValueDaily} />
             </Panel>
 
             <div className="grid gap-6 xl:grid-cols-2">

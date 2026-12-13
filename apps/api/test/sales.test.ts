@@ -144,6 +144,36 @@ describe('venda', () => {
 });
 
 describe('cancelamento', () => {
+  it('cancelamento trava os produtos na mesma ordem da venda (sem deadlock)', async () => {
+    const first = await makeProduct({ stockQty: 100 });
+    const second = await makeProduct({ stockQty: 100 });
+    const [a, b] = [first, second].sort((x, y) => x.id.localeCompare(y.id));
+    // Venda registrada na ordem [B, A]. Sem a trava ordenada, o cancelamento seguiria a
+    // ordem em que o banco devolve os itens, que depende do plano de consulta.
+    const sale = (
+      await sell({
+        items: [
+          { productId: b!.id, quantity: 1 },
+          { productId: a!.id, quantity: 1 },
+        ],
+        paymentMethod: 'CASH',
+      })
+    ).json();
+
+    // Uma transação concorrente trava A e depois B, como faria outra venda.
+    let canceling: Promise<{ statusCode: number }> | undefined;
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM products WHERE id = ${a!.id}::uuid FOR UPDATE`;
+        canceling = Promise.resolve(cancel(sale.id)); // inject só dispara quando alguém chama then
+        await new Promise((r) => setTimeout(r, 300));
+        await tx.$queryRaw`SELECT id FROM products WHERE id = ${b!.id}::uuid FOR UPDATE`;
+      },
+      { timeout: 10_000 },
+    );
+    expect((await canceling!).statusCode).toBe(200);
+  });
+
   it('devolve o estoque com movimentos SALE_CANCEL e marca a venda', async () => {
     const p = await makeProduct({ stockQty: 10 });
     const sale = (

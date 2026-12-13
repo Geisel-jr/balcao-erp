@@ -73,6 +73,9 @@ export function homeFor(can: (k: PermissionKey) => boolean) {
   return '/sem-acesso';
 }
 
+/** Caminho interno: começa com uma barra que não é seguida de outra barra nem de contrabarra. */
+export const isInternalPath = (path: string) => /^\/(?![\\/])/.test(path);
+
 /** O perfil pode abrir este caminho? (para não redirecionar para uma tela proibida) */
 export function canVisit(path: string, can: (k: PermissionKey) => boolean) {
   for (const g of NAV)

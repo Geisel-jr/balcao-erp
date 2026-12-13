@@ -149,7 +149,7 @@ function SalesTab({ range, groupBy }: { range: Range; groupBy: 'day' | 'month' }
         ]}
       />
       <Panel
-        title="Faturamento"
+        title="Faturamento (R$)"
         actions={<CsvButton path={`/reports/sales${qs({ ...q, format: 'csv' })}`} />}
       >
         <RevenueBars
@@ -279,11 +279,12 @@ function AbcTab({ range }: { range: Range }) {
                   stroke="var(--color-ink)"
                   strokeDasharray="4 3"
                   label={{
-                    value: 'B',
-                    position: 'insideTopLeft',
+                    value: 'início da classe B',
+                    position: 'insideBottomLeft',
+                    offset: 10,
                     fill: 'var(--color-ink)',
-                    fontSize: 13,
-                    fontWeight: 700,
+                    fontSize: 12,
+                    fontWeight: 600,
                   }}
                 />
               )}
@@ -293,11 +294,12 @@ function AbcTab({ range }: { range: Range }) {
                   stroke="var(--color-ink)"
                   strokeDasharray="4 3"
                   label={{
-                    value: 'C',
-                    position: 'insideTopLeft',
+                    value: 'início da classe C',
+                    position: 'insideBottomLeft',
+                    offset: 10,
                     fill: 'var(--color-ink)',
-                    fontSize: 13,
-                    fontWeight: 700,
+                    fontSize: 12,
+                    fontWeight: 600,
                   }}
                 />
               )}

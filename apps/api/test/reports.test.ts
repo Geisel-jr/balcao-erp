@@ -66,6 +66,10 @@ describe('painel', () => {
     expect(d.dailySales).toHaveLength(30);
     expect(d.dailySales.at(-1)).toMatchObject({ revenueCents: 4900, salesCount: 1 });
     expect(d.previous).toMatchObject({ revenueCents: 0, salesCount: 0 });
+    // Valor do estoque dia a dia, reconstruído pelo livro-razão (quantidade × custo de cada movimento)
+    expect(d.stockValueDaily).toHaveLength(30);
+    expect(d.stockValueDaily.at(-1)).toMatchObject({ valueCents: 18 * 600 + 14 * 200 });
+    expect(d.stockValueDaily[0].date).toBe(d.range.from);
   });
 
   it('vendedor não vê relatórios (403)', async () => {

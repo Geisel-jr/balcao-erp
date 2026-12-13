@@ -116,11 +116,10 @@ export default function ProductsPage() {
         </Select>
         <Button
           size="sm"
-          variant={lowStock ? 'dark' : 'secondary'}
           aria-pressed={lowStock}
           onClick={() => resetPage(setLowStock)(!lowStock)}
-          className="h-9"
-          icon={<span className={`size-2 ${lowStock ? 'bg-sol' : 'bg-sol'}`} aria-hidden />}
+          className={`h-9 ${lowStock ? 'border-sol !bg-sol font-semibold' : ''}`}
+          icon={<span className={`size-2 ${lowStock ? 'bg-ink' : 'bg-sol'}`} aria-hidden />}
         >
           Abaixo do mínimo
         </Button>

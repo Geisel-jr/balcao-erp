@@ -77,7 +77,7 @@ export default function MovementsPage() {
               setType('');
               setPage(1);
             }}
-            className={`h-9 border-r border-line-strong px-3 text-[13px] ${type === '' ? 'bg-ink font-semibold text-white' : 'bg-plane text-ink-2 hover:bg-wash'}`}
+            className={`h-9 border-r border-line-strong px-3 text-[13px] ${type === '' ? 'bg-sol font-semibold text-ink' : 'bg-plane text-ink-2 hover:bg-wash'}`}
           >
             Todos
           </button>
@@ -91,7 +91,7 @@ export default function MovementsPage() {
                 setPage(1);
               }}
               className={`inline-flex h-9 items-center gap-1.5 border-r border-line-strong px-3 text-[13px] last:border-r-0 ${
-                type === t ? 'bg-ink font-semibold text-white' : 'bg-plane text-ink-2 hover:bg-wash'
+                type === t ? 'bg-sol font-semibold text-ink' : 'bg-plane text-ink-2 hover:bg-wash'
               }`}
             >
               <MovementGlyph type={t} size={9} />

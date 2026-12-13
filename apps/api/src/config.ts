@@ -8,6 +8,12 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET precisa ter ao menos 32 caracteres'),
   /** Envia o cookie só por HTTPS. Ligue em produção atrás de TLS. */
   COOKIE_SECURE: z.stringbool().default(false),
+  /**
+   * Quantos proxies à frente da API são confiáveis para X-Forwarded-For.
+   * 0 (padrão) ignora o cabeçalho: sem proxy, qualquer cliente poderia forjá-lo
+   * e fugir do limite de tentativas de login. No Docker vale 1 (o nginx).
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export type Config = z.infer<typeof envSchema>;

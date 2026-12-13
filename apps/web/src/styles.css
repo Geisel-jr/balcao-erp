@@ -8,11 +8,11 @@
   --color-ink: #15171c;
   --color-ink-2: #3f4451;
   --color-ink-3: #626877;
-  --color-paper: #eef0ec;
+  --color-paper: #edf0f3;
   --color-plane: #ffffff;
-  --color-wash: #f6f7f4;
-  --color-line: #dcdfd8;
-  --color-line-strong: #b6bab1;
+  --color-wash: #f6f7f9;
+  --color-line: #dbdfe4;
+  --color-line-strong: #b4bac3;
 
   /* Programa de cor */
   --color-ultra: #1f3a9e;
@@ -33,7 +33,7 @@
   /* Movimentos (validados para daltonismo, todos os pares) */
   --color-mov-in: #2f5bd3;
   --color-mov-sale: #c07f00;
-  --color-mov-out: #c2185b;
+  --color-mov-out: #c0262d;
 
   --radius-xs: 2px;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);

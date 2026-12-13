@@ -7,7 +7,7 @@ import type { PermissionKey } from '../lib/types';
 import { useAuth } from './AuthProvider';
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signedOut } = useAuth();
   const location = useLocation();
   if (loading) {
     return (
@@ -16,13 +16,13 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  if (!user)
-    return (
-      <Navigate
-        to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}
-        replace
-      />
-    );
+  if (!user) {
+    // Quem saiu por vontade própria volta ao login limpo; sessão expirada volta para onde estava.
+    const next = signedOut
+      ? ''
+      : `?next=${encodeURIComponent(location.pathname + location.search)}`;
+    return <Navigate to={`/login${next}`} replace />;
+  }
   return <>{children}</>;
 }
 

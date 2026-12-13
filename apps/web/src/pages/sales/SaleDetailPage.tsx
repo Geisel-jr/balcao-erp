@@ -40,6 +40,7 @@ export default function SaleDetailPage() {
       qc.setQueryData(['sales', id], s);
       void qc.invalidateQueries({ queryKey: ['sales'] });
       void qc.invalidateQueries({ queryKey: ['products'] });
+      void qc.invalidateQueries({ queryKey: ['movements'] });
       void qc.invalidateQueries({ queryKey: ['reports'] });
       toast.success(`Venda #${s.number} cancelada`, {
         description: 'Os itens voltaram para o estoque.',

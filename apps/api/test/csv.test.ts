@@ -28,6 +28,12 @@ describe('CSV para Excel pt-BR', () => {
     expect(toCsv(['v'], [[-5]]).slice(1)).toBe('v\r\n-5\r\n');
   });
 
+  it('valores em reais negativos não viram texto', () => {
+    expect(toCsv(['Margem'], [[centsToDecimal(-150)], ['-3']]).slice(1)).toBe(
+      'Margem\r\n-1,50\r\n-3\r\n',
+    );
+  });
+
   it('centavos em decimal com vírgula', () => {
     expect(centsToDecimal(123456)).toBe('1234,56');
     expect(centsToDecimal(5)).toBe('0,05');

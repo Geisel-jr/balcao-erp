@@ -34,7 +34,8 @@ export async function buildApp(opts: BuildAppOptions = {}) {
   const config = loadConfig();
   const app = Fastify({
     logger: opts.logger ?? false,
-    trustProxy: true,
+    // Confia só nos N saltos de proxy configurados (padrão: nenhum).
+    trustProxy: (_addr: string, hop: number) => hop < config.TRUST_PROXY_HOPS,
   }).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);

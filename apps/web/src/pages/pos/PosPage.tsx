@@ -30,6 +30,7 @@ import {
   plural,
   toInputDate,
 } from '../../lib/format';
+import { parseEntry, resolveEntry } from '../../lib/pos';
 import type { Paged, PaymentMethod, Product, SaleDetail, SaleSummary } from '../../lib/types';
 
 interface CartLine {
@@ -44,10 +45,34 @@ const PAYMENTS: { value: PaymentMethod; icon: typeof QrCode; key: string }[] = [
   { value: 'CASH', icon: Banknote, key: '4' },
 ];
 
-/** "3*7891234567890" → quantidade 3 do código. */
-function parseEntry(raw: string) {
-  const m = /^(\d{1,4})\s*[*xX]\s*(.+)$/.exec(raw.trim());
-  return m ? { qty: Number(m[1]), code: m[2]!.trim() } : { qty: 1, code: raw.trim() };
+/** Quantidade editável: apagar para redigitar não remove o item (remover é pela lixeira). */
+function QtyInput({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  onCommit: (q: number) => void;
+}) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  return (
+    <input
+      aria-label={label}
+      value={text}
+      inputMode="numeric"
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, '').slice(0, 5);
+        setText(digits);
+        if (Number(digits) > 0) onCommit(Number(digits));
+      }}
+      onBlur={() => {
+        if (!(Number(text) > 0)) setText(String(value));
+      }}
+      className="num h-8 w-12 border-x border-line-strong text-center outline-none focus:bg-ultra-50"
+    />
+  );
 }
 
 export default function PosPage() {
@@ -106,11 +131,17 @@ export default function PosPage() {
     setHighlight(0);
   }, []);
 
-  async function submitEntry() {
-    const { qty, code: c } = parseEntry(entry);
-    if (!c) return;
-    const pick = results[highlight];
-    if (pick && !/^\d{8,14}$/.test(c)) return addProduct(pick, qty);
+  async function submitEntry(raw = entry) {
+    const { qty, code: c } = parseEntry(raw);
+    const resolved = resolveEntry({
+      code: c,
+      searchedTerm: term,
+      fetching: search.isFetching,
+      results,
+      highlight,
+    });
+    if (resolved.kind === 'none') return;
+    if (resolved.kind === 'pick') return addProduct(resolved.item, qty);
     try {
       const product = await api<Product>(`/products/lookup${qs({ code: c })}`);
       addProduct(product, qty);
@@ -124,15 +155,21 @@ export default function PosPage() {
   }
 
   const subtotal = cart.reduce((s, l) => s + l.product.priceCents * l.quantity, 0);
-  const discount = parseMoneyInput(discountText) ?? 0;
+  const discountParsed = parseMoneyInput(discountText);
+  const discountUnreadable = discountText.trim() !== '' && discountParsed === null;
+  const discount = discountParsed ?? 0;
   const total = Math.max(0, subtotal - discount);
   const received = parseMoneyInput(receivedText);
+  const receivedUnreadable = payment === 'CASH' && receivedText.trim() !== '' && received === null;
   const change = payment === 'CASH' && received !== null ? received - total : null;
   const units = cart.reduce((s, l) => s + l.quantity, 0);
   const overStock = cart.filter((l) => l.quantity > l.product.stockQty);
-  const discountInvalid = discount > subtotal;
+  const discountInvalid = discountUnreadable || discount > subtotal;
   const canFinish =
-    cart.length > 0 && !discountInvalid && !(payment === 'CASH' && change !== null && change < 0);
+    cart.length > 0 &&
+    !discountInvalid &&
+    !receivedUnreadable &&
+    !(payment === 'CASH' && change !== null && change < 0);
 
   const finish = useMutation({
     mutationFn: () =>
@@ -154,6 +191,7 @@ export default function PosPage() {
       setShortages({});
       void qc.invalidateQueries({ queryKey: ['products'] });
       void qc.invalidateQueries({ queryKey: ['sales'] });
+      void qc.invalidateQueries({ queryKey: ['movements'] });
       void qc.invalidateQueries({ queryKey: ['reports'] });
     },
     onError: (err) => {
@@ -175,10 +213,35 @@ export default function PosPage() {
     if (canFinish && !finish.isPending) finish.mutate();
   }, [canFinish, finish]);
 
+  // Leitura que chega com o comprovante aberto: o leitor de código de barras não espera.
+  // Os caracteres são guardados, o comprovante fecha e o código vai para o campo.
+  const scanBuffer = useRef<{ text: string; submit: boolean } | null>(null);
+  useEffect(() => {
+    if (receipt || !scanBuffer.current) return;
+    const { text, submit } = scanBuffer.current;
+    scanBuffer.current = null;
+    focusEntry();
+    setEntry(text);
+    if (submit) void submitEntry(text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dispara só quando o comprovante fecha
+  }, [receipt]);
+
   // Atalhos do caixa
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (receipt) return;
+      if (receipt || scanBuffer.current) {
+        const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
+        if (printable) {
+          e.preventDefault();
+          const first = !scanBuffer.current;
+          scanBuffer.current = { text: (scanBuffer.current?.text ?? '') + e.key, submit: false };
+          if (first) setReceipt(null);
+        } else if (e.key === 'Enter' && scanBuffer.current) {
+          e.preventDefault();
+          scanBuffer.current.submit = true;
+        }
+        return;
+      }
       if (e.key === 'F2') {
         e.preventDefault();
         focusEntry();
@@ -222,7 +285,7 @@ export default function PosPage() {
     <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col lg:h-dvh lg:min-h-0">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-plane px-5 py-3 md:px-8">
         <div className="flex items-baseline gap-4">
-          <h1 className="text-[22px] font-semibold tracking-[-0.015em]">Caixa</h1>
+          <h1 className="condensed text-[30px] leading-none font-bold tracking-[-0.02em]">Caixa</h1>
           <p className="text-sm text-ink-3">
             {user?.name} · hoje{' '}
             <span className="num text-ink-2">
@@ -379,14 +442,10 @@ export default function PosPage() {
                             >
                               <Minus className="size-3.5" />
                             </IconButton>
-                            <input
-                              aria-label={`Quantidade de ${l.product.name}`}
+                            <QtyInput
+                              label={`Quantidade de ${l.product.name}`}
                               value={l.quantity}
-                              inputMode="numeric"
-                              onChange={(e) =>
-                                setQty(l.product.id, Number(e.target.value.replace(/\D/g, '')) || 0)
-                              }
-                              className="num h-8 w-12 border-x border-line-strong text-center outline-none focus:bg-ultra-50"
+                              onCommit={(q) => setQty(l.product.id, q)}
                             />
                             <IconButton
                               label={`Aumentar ${l.product.name}`}
@@ -456,7 +515,7 @@ export default function PosPage() {
                 {PAYMENTS.map(({ value, icon: Icon, key }) => (
                   <label
                     key={value}
-                    className="flex h-12 cursor-pointer items-center gap-2.5 bg-plane px-3 text-sm transition-colors hover:bg-ultra-50 has-checked:bg-ultra-600 has-checked:font-semibold has-checked:text-white has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink"
+                    className="flex h-12 cursor-pointer items-center gap-2.5 bg-plane px-3 text-sm transition-colors hover:bg-ultra-50 has-checked:bg-sol has-checked:font-semibold has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink"
                   >
                     <input
                       type="radio"
@@ -499,6 +558,7 @@ export default function PosPage() {
                     placeholder={centsToInput(total)}
                     value={receivedText}
                     onChange={(e) => setReceivedText(e.target.value)}
+                    aria-invalid={receivedUnreadable}
                     className="num h-10 text-right"
                   />
                 </div>
@@ -517,8 +577,12 @@ export default function PosPage() {
               )}
             </div>
 
-            {discountInvalid && (
-              <p className="-mt-3 text-[13px] text-verm">O desconto passa do subtotal.</p>
+            {(discountInvalid || receivedUnreadable) && (
+              <p role="alert" className="-mt-3 text-[13px] text-verm">
+                {discountUnreadable || receivedUnreadable
+                  ? 'Valor não reconhecido. Use vírgula para os centavos, ex.: 2,50.'
+                  : 'O desconto passa do subtotal.'}
+              </p>
             )}
             {change !== null && (
               <div

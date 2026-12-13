@@ -37,8 +37,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         {marker && (
           <span
             aria-hidden
-            className="absolute left-3 z-10 w-1.5 bg-sol transition-[top,height] duration-200 ease-[var(--ease-out-expo)]"
-            style={{ top: marker.top, height: marker.height }}
+            className="absolute left-[18px] z-10 size-[7px] bg-sol transition-[top] duration-200 ease-[var(--ease-out-expo)]"
+            style={{ top: marker.top + marker.height / 2 - 3.5 }}
           />
         )}
         {groups.map((group) => (
@@ -52,7 +52,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       clsx(
-                        'flex h-9 items-center gap-3 rounded-xs pr-3 pl-4 text-[14px] transition-colors duration-150',
+                        'flex h-9 items-center gap-3 rounded-xs pr-3 pl-7 text-[14px] transition-colors duration-150',
                         isActive
                           ? 'bg-ultra-deep font-semibold text-white'
                           : 'text-white/80 hover:bg-white/8 hover:text-white',

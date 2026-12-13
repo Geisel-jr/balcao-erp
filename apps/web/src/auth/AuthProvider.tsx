@@ -1,11 +1,21 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ApiError, api, setUnauthorizedHandler } from '../lib/api';
 import type { PermissionKey, SessionUser } from '../lib/types';
 
 interface AuthContextValue {
   user: SessionUser | null;
   loading: boolean;
+  /** A sessão acabou porque a pessoa clicou em Sair (e não por expirar). */
+  signedOut: boolean;
   can: (...keys: PermissionKey[]) => boolean;
   login: (email: string, password: string) => Promise<SessionUser>;
   logout: () => Promise<void>;
@@ -16,6 +26,7 @@ const ME = ['auth', 'me'] as const;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
+  const [signedOut, setSignedOut] = useState(false);
   const me = useQuery({
     queryKey: ME,
     queryFn: async () => {
@@ -49,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: 'POST',
         json: { email, password },
       });
+      setSignedOut(false);
       qc.setQueryData(ME, u);
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' });
       return u;
@@ -58,12 +70,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    setSignedOut(true);
     qc.setQueryData(ME, null);
     qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' });
   }, [qc]);
 
   return (
-    <AuthContext.Provider value={{ user, loading: me.isPending, can, login, logout }}>
+    <AuthContext.Provider value={{ user, loading: me.isPending, signedOut, can, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

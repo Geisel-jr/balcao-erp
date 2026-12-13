@@ -9,7 +9,8 @@ services:
       POSTGRES_PASSWORD: balcao
       POSTGRES_DB: balcao
     ports:
-      - '5433:5432'
+      # Só na máquina local: a senha é de demonstração.
+      - '127.0.0.1:5433:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -31,6 +32,8 @@ services:
       DATABASE_URL: postgresql://balcao:balcao@db:5432/balcao
       JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-em-producao-por-um-bem-longo}
       COOKIE_SECURE: 'false'
+      # Um proxy confiável à frente (o nginx do serviço web).
+      TRUST_PROXY_HOPS: 1
       PORT: 3333
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3333/api/health || exit 1']

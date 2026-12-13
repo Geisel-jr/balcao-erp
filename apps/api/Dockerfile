@@ -18,6 +18,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/api ./apps/api
 COPY --from=build /app/package.json ./
 WORKDIR /app/apps/api
+USER node
 EXPOSE 3333
 # Migra, popula com dados de demonstração se o banco estiver vazio e sobe a API.
 CMD ["sh", "-c", "npx prisma migrate deploy && node --import tsx prisma/seed.ts && node dist/server.js"]

@@ -16,6 +16,7 @@ export interface DashboardData {
     grossMarginCents: number;
   };
   dailySales: { date: string; revenueCents: number; salesCount: number }[];
+  stockValueDaily: { date: string; valueCents: number }[];
   topProducts: {
     productId: string;
     sku: string;

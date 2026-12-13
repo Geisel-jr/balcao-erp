@@ -40,7 +40,7 @@ export function DateRangeControl({
             aria-pressed={active === p}
             onClick={() => onChange(lastDays(p.days))}
             className={`h-9 border-r border-line-strong px-3 text-[13px] last:border-r-0 transition-colors ${
-              active === p ? 'bg-ink font-semibold text-white' : 'bg-plane text-ink-2 hover:bg-wash'
+              active === p ? 'bg-sol font-semibold text-ink' : 'bg-plane text-ink-2 hover:bg-wash'
             }`}
           >
             {p.label}

@@ -63,6 +63,7 @@ export function AdjustDialog({
       });
       void qc.invalidateQueries({ queryKey: ['products'] });
       void qc.invalidateQueries({ queryKey: ['movements'] });
+      void qc.invalidateQueries({ queryKey: ['reports'] });
       onClose();
     },
     onError: (err) => {
@@ -128,7 +129,7 @@ export function AdjustDialog({
             ).map(([value, label]) => (
               <label
                 key={value}
-                className="flex cursor-pointer items-center justify-center gap-2 border-r border-line-strong py-2.5 text-sm last:border-r-0 has-checked:bg-ink has-checked:font-semibold has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-ultra-600"
+                className="flex cursor-pointer items-center justify-center gap-2 border-r border-line-strong py-2.5 text-sm last:border-r-0 has-checked:bg-sol has-checked:font-semibold has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-ultra-600"
               >
                 <input
                   type="radio"

@@ -69,6 +69,21 @@ describe('login', () => {
     expect(res.statusCode).toBe(401);
   });
 
+  it('forjar X-Forwarded-For não escapa do limite de tentativas', async () => {
+    const codes: number[] = [];
+    for (let i = 0; i < 11; i++) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        payload: { email: 'x@loja.dev', password: 'errada123' },
+        remoteAddress: '10.8.8.8',
+        headers: { 'x-forwarded-for': `203.0.113.${i}` },
+      });
+      codes.push(res.statusCode);
+    }
+    expect(codes[10]).toBe(429);
+  });
+
   it('a 11ª tentativa no mesmo minuto é bloqueada (429)', async () => {
     const codes: number[] = [];
     for (let i = 0; i < 11; i++)

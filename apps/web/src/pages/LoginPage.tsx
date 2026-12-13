@@ -6,7 +6,7 @@ import { Wordmark } from '../components/layout/Brand';
 import { Button } from '../components/ui/Button';
 import { TextField } from '../components/ui/Field';
 import { errorMessage } from '../lib/api';
-import { canVisit, homeFor } from '../lib/nav';
+import { canVisit, homeFor, isInternalPath } from '../lib/nav';
 
 const DEMO = [
   { role: 'Administrador', email: 'admin@balcao.dev', note: 'tudo, inclusive usuários e perfis' },
@@ -57,9 +57,7 @@ export default function LoginPage() {
 
   const destination = (allowed: (k: Parameters<typeof can>[0]) => boolean) => {
     const next = params.get('next');
-    return next?.startsWith('/') && !next.startsWith('//') && canVisit(next, allowed)
-      ? next
-      : homeFor(allowed);
+    return next && isInternalPath(next) && canVisit(next, allowed) ? next : homeFor(allowed);
   };
 
   if (user) return <Navigate to={destination(can)} replace />;
