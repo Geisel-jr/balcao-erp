@@ -19,5 +19,36 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://balcao:balcao@db:5432/balcao
+      JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-em-producao-por-um-bem-longo}
+      COOKIE_SECURE: 'false'
+      PORT: 3333
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3333/api/health || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 90s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '8080:80'
+
 volumes:
   pgdata:

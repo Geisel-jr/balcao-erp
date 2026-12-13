@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, tipos e build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx prettier --check "apps/*/src/**/*.{ts,tsx,css}" "apps/api/test/**/*.ts"
+      - run: npm run typecheck
+      - name: Testes do web
+        run: npm test -w apps/web
+      - run: npm run build
+      - name: Auditoria de dependências
+        run: npm audit --omit=dev --audit-level=high
+
+  api-tests:
+    name: Testes da API (PostgreSQL real)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        # Banco efêmero, existe só durante o job; a senha não é usada em nenhum outro lugar.
+        env:
+          POSTGRES_USER: balcao
+          POSTGRES_PASSWORD: balcao
+          POSTGRES_DB: balcao_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U balcao"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://balcao:balcao@localhost:5432/balcao_test
+      TEST_DATABASE_URL: postgresql://balcao:balcao@localhost:5432/balcao_test
+      JWT_SECRET: segredo-de-ci-com-pelo-menos-32-caracteres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Testes de integração (regras de estoque, vendas, RBAC, relatórios)
+        run: npm test -w apps/api
