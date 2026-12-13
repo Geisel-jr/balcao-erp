@@ -22,7 +22,13 @@ export default function PurchasesPage() {
   const [range, setRange] = useState<Range>(lastDays(90));
   const [supplierId, setSupplierId] = useState('');
   const [page, setPage] = useState(1);
-  const params = { supplierId, from: dayStartIso(range.from), to: dayEndIso(range.to), page, pageSize: 25 };
+  const params = {
+    supplierId,
+    from: dayStartIso(range.from),
+    to: dayEndIso(range.to),
+    page,
+    pageSize: 25,
+  };
   const list = useQuery({
     queryKey: ['purchases', params],
     queryFn: () => api<Paged<PurchaseSummary>>(`/purchases${qs(params)}`),
@@ -33,7 +39,11 @@ export default function PurchasesPage() {
     <>
       <PageHeader
         title="Entradas de mercadoria"
-        description={list.data ? `${formatQty(list.data.meta.total)} notas no período` : 'Notas de compra recebidas'}
+        description={
+          list.data
+            ? `${formatQty(list.data.meta.total)} notas no período`
+            : 'Notas de compra recebidas'
+        }
         actions={
           can('purchases:create') && (
             <Link to="/entradas/nova">
@@ -93,7 +103,11 @@ export default function PurchasesPage() {
                     list.data.data.map((p) => (
                       <Tr key={p.id} interactive onClick={() => navigate(`/entradas/${p.id}`)}>
                         <Td>
-                          <Link to={`/entradas/${p.id}`} onClick={(e) => e.stopPropagation()} className="num font-semibold hover:underline">
+                          <Link
+                            to={`/entradas/${p.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="num font-semibold hover:underline"
+                          >
                             #{p.number}
                           </Link>
                         </Td>
@@ -101,7 +115,9 @@ export default function PurchasesPage() {
                         <Td className="font-medium">{p.supplier.name}</Td>
                         <Td className="num text-ink-2">{p.invoiceNumber ?? '—'}</Td>
                         <Td align="right">{formatQty(p.itemCount)}</Td>
-                        <Td align="right" className="font-semibold">{formatMoney(p.totalCents)}</Td>
+                        <Td align="right" className="font-semibold">
+                          {formatMoney(p.totalCents)}
+                        </Td>
                         <Td className="text-ink-2">{p.user.name}</Td>
                       </Tr>
                     ))
@@ -110,7 +126,8 @@ export default function PurchasesPage() {
               </Table>
               {list.data?.data.length === 0 && (
                 <EmptyState icon={ArrowDownToLine} title="Nenhuma entrada no período">
-                  Quando a mercadoria chegar, lance a nota para somar ao estoque e atualizar o custo médio.
+                  Quando a mercadoria chegar, lance a nota para somar ao estoque e atualizar o custo
+                  médio.
                 </EmptyState>
               )}
               <Pagination meta={list.data?.meta} onPage={setPage} noun="notas" />

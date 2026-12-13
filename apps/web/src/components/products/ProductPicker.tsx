@@ -30,10 +30,13 @@ export function ProductPicker({
   const term = useDebounced(text.trim(), 180);
   const q = useQuery({
     queryKey: ['products', 'picker', term],
-    queryFn: () => api<Paged<Product>>(`/products${qs({ search: term, pageSize: 8, active: 'all' })}`),
+    queryFn: () =>
+      api<Paged<Product>>(`/products${qs({ search: term, pageSize: 8, active: 'all' })}`),
     enabled: term.length >= 2,
   });
-  const results = (term.length >= 2 ? (q.data?.data ?? []) : []).filter((p) => !exclude.includes(p.id));
+  const results = (term.length >= 2 ? (q.data?.data ?? []) : []).filter(
+    (p) => !exclude.includes(p.id),
+  );
 
   const pick = (p: Product) => {
     onPick(p);
@@ -66,7 +69,10 @@ export function ProductPicker({
         {label}
       </label>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"
+          aria-hidden
+        />
         <input
           id={id}
           value={text}
@@ -89,7 +95,11 @@ export function ProductPicker({
         />
       </div>
       {open && results.length > 0 && (
-        <ul id={`${id}-list`} role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 border border-line-strong bg-plane shadow-[0_16px_40px_-16px_rgb(21_23_28/0.35)]">
+        <ul
+          id={`${id}-list`}
+          role="listbox"
+          className="absolute inset-x-0 top-full z-20 mt-1 border border-line-strong bg-plane shadow-[0_16px_40px_-16px_rgb(21_23_28/0.35)]"
+        >
           {results.map((p, i) => (
             <li
               key={p.id}
@@ -101,18 +111,33 @@ export function ProductPicker({
                 pick(p);
               }}
               onMouseEnter={() => setHl(i)}
-              className={clsx('flex cursor-pointer items-center gap-3 border-b border-line px-3 py-2 text-sm last:border-b-0', i === hl && 'bg-ultra-50')}
+              className={clsx(
+                'flex cursor-pointer items-center gap-3 border-b border-line px-3 py-2 text-sm last:border-b-0',
+                i === hl && 'bg-ultra-50',
+              )}
             >
               <span className="num w-16 shrink-0 text-[12.5px] text-ink-3">{p.sku}</span>
-              <span className={clsx('min-w-0 flex-1 truncate', !p.active && 'text-ink-3 line-through')}>{p.name}</span>
-              <span className="num text-[12.5px] text-ink-3">{formatQty(p.stockQty)} {p.unit}</span>
-              {showCost && <span className="num w-20 text-right text-[12.5px] text-ink-2">{formatMoney(p.costCents)}</span>}
+              <span
+                className={clsx('min-w-0 flex-1 truncate', !p.active && 'text-ink-3 line-through')}
+              >
+                {p.name}
+              </span>
+              <span className="num text-[12.5px] text-ink-3">
+                {formatQty(p.stockQty)} {p.unit}
+              </span>
+              {showCost && (
+                <span className="num w-20 text-right text-[12.5px] text-ink-2">
+                  {formatMoney(p.costCents)}
+                </span>
+              )}
             </li>
           ))}
         </ul>
       )}
       {open && term.length >= 2 && q.isSuccess && results.length === 0 && (
-        <p className="absolute inset-x-0 top-full z-20 mt-1 border border-line-strong bg-plane px-3 py-3 text-sm text-ink-3">Nenhum produto encontrado.</p>
+        <p className="absolute inset-x-0 top-full z-20 mt-1 border border-line-strong bg-plane px-3 py-3 text-sm text-ink-3">
+          Nenhum produto encontrado.
+        </p>
       )}
     </div>
   );

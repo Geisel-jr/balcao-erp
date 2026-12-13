@@ -16,13 +16,18 @@ export default function RolesPage() {
   const qc = useQueryClient();
   const { user } = useAuth();
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<{ data: Role[] }>('/roles') });
-  const perms = useQuery({ queryKey: ['permissions'], queryFn: () => api<{ data: PermissionInfo[] }>('/permissions'), staleTime: Infinity });
+  const perms = useQuery({
+    queryKey: ['permissions'],
+    queryFn: () => api<{ data: PermissionInfo[] }>('/permissions'),
+    staleTime: Infinity,
+  });
   const [draft, setDraft] = useState<Record<string, Set<PermissionKey>>>({});
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Role | null>(null);
 
   useEffect(() => {
-    if (roles.data) setDraft(Object.fromEntries(roles.data.data.map((r) => [r.id, new Set(r.permissions)])));
+    if (roles.data)
+      setDraft(Object.fromEntries(roles.data.data.map((r) => [r.id, new Set(r.permissions)])));
   }, [roles.data]);
 
   const changed = useMemo(
@@ -42,10 +47,16 @@ export default function RolesPage() {
 
   const save = useMutation({
     mutationFn: async () => {
-      for (const r of changed) await api(`/roles/${r.id}/permissions`, { method: 'PUT', json: { keys: [...draft[r.id]!] } });
+      for (const r of changed)
+        await api(`/roles/${r.id}/permissions`, {
+          method: 'PUT',
+          json: { keys: [...draft[r.id]!] },
+        });
     },
     onSuccess: () => {
-      toast.success('Permissões salvas', { description: 'Valem a partir da próxima ação de cada usuário.' });
+      toast.success('Permissões salvas', {
+        description: 'Valem a partir da próxima ação de cada usuário.',
+      });
       void qc.invalidateQueries({ queryKey: ['roles'] });
       void qc.invalidateQueries({ queryKey: ['auth', 'me'] });
     },
@@ -86,8 +97,15 @@ export default function RolesPage() {
             <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
               Novo perfil
             </Button>
-            <Button variant="primary" disabled={changed.length === 0} loading={save.isPending} onClick={() => save.mutate()}>
-              {changed.length ? `Salvar ${changed.length === 1 ? '1 perfil' : `${changed.length} perfis`}` : 'Nada a salvar'}
+            <Button
+              variant="primary"
+              disabled={changed.length === 0}
+              loading={save.isPending}
+              onClick={() => save.mutate()}
+            >
+              {changed.length
+                ? `Salvar ${changed.length === 1 ? '1 perfil' : `${changed.length} perfis`}`
+                : 'Nada a salvar'}
             </Button>
           </>
         }
@@ -100,11 +118,18 @@ export default function RolesPage() {
             <table className="w-full min-w-[720px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line-strong bg-wash">
-                  <th scope="col" className="sticky left-0 z-[1] bg-wash px-4 py-3 text-left text-[12.5px] font-semibold text-ink-2">
+                  <th
+                    scope="col"
+                    className="sticky left-0 z-[1] bg-wash px-4 py-3 text-left text-[12.5px] font-semibold text-ink-2"
+                  >
                     Permissão
                   </th>
                   {list.map((r) => (
-                    <th key={r.id} scope="col" className="min-w-32 border-l border-line px-3 py-3 text-center align-top">
+                    <th
+                      key={r.id}
+                      scope="col"
+                      className="min-w-32 border-l border-line px-3 py-3 text-center align-top"
+                    >
                       <div className="flex items-start justify-center gap-1">
                         <span>
                           <span className="block font-semibold">{r.label}</span>
@@ -114,7 +139,11 @@ export default function RolesPage() {
                           </span>
                         </span>
                         {r.userCount === 0 && (
-                          <IconButton label={`Excluir perfil ${r.label}`} className="-mt-1 size-7 hover:text-verm" onClick={() => setDeleting(r)}>
+                          <IconButton
+                            label={`Excluir perfil ${r.label}`}
+                            className="-mt-1 size-7 hover:text-verm"
+                            onClick={() => setDeleting(r)}
+                          >
                             <Trash2 className="size-3.5" />
                           </IconButton>
                         )}
@@ -127,13 +156,20 @@ export default function RolesPage() {
                 {groups.map(([group, items]) => (
                   <Fragment key={group}>
                     <tr className="border-b border-line bg-paper/60">
-                      <th scope="colgroup" colSpan={list.length + 1} className="sticky left-0 px-4 py-2 text-left text-[12.5px] font-semibold text-ink-2">
+                      <th
+                        scope="colgroup"
+                        colSpan={list.length + 1}
+                        className="sticky left-0 px-4 py-2 text-left text-[12.5px] font-semibold text-ink-2"
+                      >
                         {group}
                       </th>
                     </tr>
                     {items.map((p) => (
                       <tr key={p.key} className="border-b border-line hover:bg-ultra-50/40">
-                        <th scope="row" className="sticky left-0 z-[1] bg-plane px-4 py-2.5 text-left font-normal">
+                        <th
+                          scope="row"
+                          className="sticky left-0 z-[1] bg-plane px-4 py-2.5 text-left font-normal"
+                        >
                           <span className="block">{p.label}</span>
                           <code className="num text-[12px] text-ink-3">{p.key}</code>
                         </th>
@@ -141,7 +177,10 @@ export default function RolesPage() {
                           const on = draft[r.id]?.has(p.key) ?? false;
                           const was = r.permissions.includes(p.key);
                           return (
-                            <td key={r.id} className={`border-l border-line text-center ${on !== was ? 'bg-sol-50' : ''}`}>
+                            <td
+                              key={r.id}
+                              className={`border-l border-line text-center ${on !== was ? 'bg-sol-50' : ''}`}
+                            >
                               <input
                                 type="checkbox"
                                 className="size-[18px] cursor-pointer"
@@ -177,19 +216,33 @@ export default function RolesPage() {
         footer={
           <>
             <Button onClick={() => setDeleting(null)}>Voltar</Button>
-            <Button variant="danger" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting)}>
+            <Button
+              variant="danger"
+              loading={remove.isPending}
+              onClick={() => deleting && remove.mutate(deleting)}
+            >
               Excluir perfil
             </Button>
           </>
         }
       >
-        <p className="text-sm text-ink-2">Os perfis padrão podem ser recriados pelo seed de demonstração.</p>
+        <p className="text-sm text-ink-2">
+          Os perfis padrão podem ser recriados pelo seed de demonstração.
+        </p>
       </Dialog>
     </>
   );
 }
 
-function NewRoleDialog({ open, onClose, roles }: { open: boolean; onClose: () => void; roles: Role[] }) {
+function NewRoleDialog({
+  open,
+  onClose,
+  roles,
+}: {
+  open: boolean;
+  onClose: () => void;
+  roles: Role[];
+}) {
   const qc = useQueryClient();
   const [label, setLabel] = useState('');
   const [description, setDescription] = useState('');
@@ -252,10 +305,22 @@ function NewRoleDialog({ open, onClose, roles }: { open: boolean; onClose: () =>
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           placeholder="Ex.: Caixa do turno da noite"
-          error={err?.field('label') ?? err?.field('name') ?? (err?.code === 'CONFLICT' ? 'Já existe um perfil com esse nome' : undefined)}
+          error={
+            err?.field('label') ??
+            err?.field('name') ??
+            (err?.code === 'CONFLICT' ? 'Já existe um perfil com esse nome' : undefined)
+          }
         />
-        <TextField label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} />
-        <SelectField label="Começar com as permissões de" value={base} onChange={(e) => setBase(e.target.value)}>
+        <TextField
+          label="Descrição"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+        <SelectField
+          label="Começar com as permissões de"
+          value={base}
+          onChange={(e) => setBase(e.target.value)}
+        >
           <option value="">Nenhuma (perfil vazio)</option>
           {roles.map((r) => (
             <option key={r.id} value={r.id}>

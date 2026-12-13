@@ -45,11 +45,17 @@ export default function NewPurchasePage() {
           supplierId,
           invoiceNumber: invoice || null,
           note: note || null,
-          items: parsed.map((l) => ({ productId: l.product.id, quantity: l.q, unitCostCents: l.c })),
+          items: parsed.map((l) => ({
+            productId: l.product.id,
+            quantity: l.q,
+            unitCostCents: l.c,
+          })),
         },
       }),
     onSuccess: (p) => {
-      toast.success(`Entrada #${p.number} lançada`, { description: `${formatQty(p.items.length)} itens somados ao estoque` });
+      toast.success(`Entrada #${p.number} lançada`, {
+        description: `${formatQty(p.items.length)} itens somados ao estoque`,
+      });
       void qc.invalidateQueries({ queryKey: ['products'] });
       void qc.invalidateQueries({ queryKey: ['purchases'] });
       void qc.invalidateQueries({ queryKey: ['movements'] });
@@ -62,14 +68,18 @@ export default function NewPurchasePage() {
     },
   });
 
-  const update = (id: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.product.id === id ? { ...l, ...patch } : l)));
+  const update = (id: string, patch: Partial<Line>) =>
+    setLines((ls) => ls.map((l) => (l.product.id === id ? { ...l, ...patch } : l)));
 
   return (
     <>
       <PageHeader
         title="Lançar entrada"
         description={
-          <Link to="/entradas" className="inline-flex items-center gap-1 text-ultra-600 hover:underline">
+          <Link
+            to="/entradas"
+            className="inline-flex items-center gap-1 text-ultra-600 hover:underline"
+          >
             <ArrowLeft className="size-3.5" /> Entradas
           </Link>
         }
@@ -77,7 +87,13 @@ export default function NewPurchasePage() {
       <PageBody className="flex flex-col gap-6">
         <Panel title="Nota">
           <div className="grid gap-4 p-4 md:grid-cols-[2fr_1fr_2fr]">
-            <SelectField label="Fornecedor" required value={supplierId} onChange={(e) => setSupplierId(e.target.value)} error={error?.field('supplierId')}>
+            <SelectField
+              label="Fornecedor"
+              required
+              value={supplierId}
+              onChange={(e) => setSupplierId(e.target.value)}
+              error={error?.field('supplierId')}
+            >
               <option value="">Selecione…</option>
               {suppliers.data?.data.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -85,8 +101,18 @@ export default function NewPurchasePage() {
                 </option>
               ))}
             </SelectField>
-            <TextField label="Número da nota fiscal" value={invoice} onChange={(e) => setInvoice(e.target.value)} className="num" />
-            <TextField label="Observação" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex.: entrega parcial" />
+            <TextField
+              label="Número da nota fiscal"
+              value={invoice}
+              onChange={(e) => setInvoice(e.target.value)}
+              className="num"
+            />
+            <TextField
+              label="Observação"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Ex.: entrega parcial"
+            />
           </div>
         </Panel>
 
@@ -95,14 +121,19 @@ export default function NewPurchasePage() {
             <ProductPicker
               showCost
               exclude={lines.map((l) => l.product.id)}
-              onPick={(p) => setLines((ls) => [...ls, { product: p, qty: '1', cost: centsToInput(p.costCents) }])}
+              onPick={(p) =>
+                setLines((ls) => [...ls, { product: p, qty: '1', cost: centsToInput(p.costCents) }])
+              }
             />
           </div>
           {lines.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-12 text-center">
               <PackagePlus className="size-9 text-line-strong" aria-hidden />
               <p className="mt-3 font-semibold">Nenhum item na nota</p>
-              <p className="mt-1 max-w-sm text-sm text-ink-3">Busque cada produto recebido. O custo vem preenchido com o custo médio atual; corrija pelo valor da nota.</p>
+              <p className="mt-1 max-w-sm text-sm text-ink-3">
+                Busque cada produto recebido. O custo vem preenchido com o custo médio atual;
+                corrija pelo valor da nota.
+              </p>
             </div>
           ) : (
             <Table>
@@ -137,7 +168,9 @@ export default function NewPurchasePage() {
                           aria-label={`Quantidade de ${l.product.name}`}
                           inputMode="numeric"
                           value={l.qty}
-                          onChange={(e) => update(l.product.id, { qty: e.target.value.replace(/\D/g, '') })}
+                          onChange={(e) =>
+                            update(l.product.id, { qty: e.target.value.replace(/\D/g, '') })
+                          }
                           aria-invalid={l.q <= 0}
                           className="num ml-auto w-24 text-right"
                         />
@@ -152,21 +185,33 @@ export default function NewPurchasePage() {
                           className="num ml-auto w-28 text-right"
                         />
                       </Td>
-                      <Td align="right" className="font-semibold">{formatMoney(l.q * (l.c ?? 0))}</Td>
+                      <Td align="right" className="font-semibold">
+                        {formatMoney(l.q * (l.c ?? 0))}
+                      </Td>
                       <Td align="right">
                         {after === null ? (
                           '—'
                         ) : (
                           <span className="inline-flex flex-col items-end leading-tight">
                             <span className="font-semibold">{formatMoney(after)}</span>
-                            <span className={`text-[12px] ${delta > 0 ? 'text-verm' : delta < 0 ? 'text-mata' : 'text-ink-3'}`}>
-                              {delta === 0 ? 'sem mudança' : `${delta > 0 ? '+' : '−'}${formatMoney(Math.abs(delta))}`}
+                            <span
+                              className={`text-[12px] ${delta > 0 ? 'text-verm' : delta < 0 ? 'text-mata' : 'text-ink-3'}`}
+                            >
+                              {delta === 0
+                                ? 'sem mudança'
+                                : `${delta > 0 ? '+' : '−'}${formatMoney(Math.abs(delta))}`}
                             </span>
                           </span>
                         )}
                       </Td>
                       <Td align="right">
-                        <IconButton label={`Remover ${l.product.name}`} onClick={() => setLines((ls) => ls.filter((x) => x.product.id !== l.product.id))} className="hover:text-verm">
+                        <IconButton
+                          label={`Remover ${l.product.name}`}
+                          onClick={() =>
+                            setLines((ls) => ls.filter((x) => x.product.id !== l.product.id))
+                          }
+                          className="hover:text-verm"
+                        >
                           <Trash2 className="size-4" />
                         </IconButton>
                       </Td>
@@ -178,13 +223,21 @@ export default function NewPurchasePage() {
           )}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-wash px-4 py-3">
             <p className="text-sm text-ink-3">
-              {formatQty(lines.length)} {lines.length === 1 ? 'item' : 'itens'} · {formatQty(parsed.reduce((s, l) => s + l.q, 0))} unidades
+              {formatQty(lines.length)} {lines.length === 1 ? 'item' : 'itens'} ·{' '}
+              {formatQty(parsed.reduce((s, l) => s + l.q, 0))} unidades
             </p>
             <div className="flex items-center gap-5">
               <p className="text-sm">
-                Total da nota <span className="num condensed ml-2 text-2xl font-bold">{formatMoney(total)}</span>
+                Total da nota{' '}
+                <span className="num condensed ml-2 text-2xl font-bold">{formatMoney(total)}</span>
               </p>
-              <Button variant="primary" size="lg" disabled={!supplierId || lines.length === 0 || invalid} loading={save.isPending} onClick={() => save.mutate()}>
+              <Button
+                variant="primary"
+                size="lg"
+                disabled={!supplierId || lines.length === 0 || invalid}
+                loading={save.isPending}
+                onClick={() => save.mutate()}
+              >
                 Lançar entrada
               </Button>
             </div>

@@ -9,9 +9,20 @@ export interface DashboardData {
   marginPct: number;
   lowStockCount: number;
   stockValueCents: number;
-  previous: { revenueCents: number; salesCount: number; averageTicketCents: number; grossMarginCents: number };
+  previous: {
+    revenueCents: number;
+    salesCount: number;
+    averageTicketCents: number;
+    grossMarginCents: number;
+  };
   dailySales: { date: string; revenueCents: number; salesCount: number }[];
-  topProducts: { productId: string; sku: string; name: string; quantity: number; revenueCents: number }[];
+  topProducts: {
+    productId: string;
+    sku: string;
+    name: string;
+    quantity: number;
+    revenueCents: number;
+  }[];
   byPaymentMethod: { method: PaymentMethod; revenueCents: number; salesCount: number }[];
   byCategory: { categoryId: string; name: string; revenueCents: number }[];
 }
@@ -27,7 +38,14 @@ export interface SalesReport {
     marginCents: number;
     averageTicketCents: number;
   }[];
-  totals: { salesCount: number; canceledCount: number; revenueCents: number; discountCents: number; costCents: number; marginCents: number };
+  totals: {
+    salesCount: number;
+    canceledCount: number;
+    revenueCents: number;
+    discountCents: number;
+    costCents: number;
+    marginCents: number;
+  };
 }
 
 export interface AbcReport {
@@ -64,6 +82,20 @@ export interface ReorderReport {
 }
 
 export interface ValuationReport {
-  data: { categoryId: string; name: string; products: number; units: number; costValueCents: number; saleValueCents: number; potentialMarginCents: number }[];
-  totals: { products: number; units: number; costValueCents: number; saleValueCents: number; potentialMarginCents: number };
+  data: {
+    categoryId: string;
+    name: string;
+    products: number;
+    units: number;
+    costValueCents: number;
+    saleValueCents: number;
+    potentialMarginCents: number;
+  }[];
+  totals: {
+    products: number;
+    units: number;
+    costValueCents: number;
+    saleValueCents: number;
+    potentialMarginCents: number;
+  };
 }

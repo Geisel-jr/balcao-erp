@@ -29,8 +29,18 @@ export function AppShell() {
       </header>
 
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" className="absolute inset-0 bg-ink/50" aria-label="Fechar menu" onClick={() => setOpen(false)} />
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
+          <button
+            type="button"
+            className="absolute inset-0 bg-ink/50"
+            aria-label="Fechar menu"
+            onClick={() => setOpen(false)}
+          />
           <div className="absolute inset-y-0 left-0 w-[min(86vw,300px)] animate-[slide-in_200ms_var(--ease-out-expo)]">
             <Sidebar onNavigate={() => setOpen(false)} />
             <button

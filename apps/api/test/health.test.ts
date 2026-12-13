@@ -8,7 +8,11 @@ let app: FastifyInstance;
 beforeAll(async () => {
   app = await buildApp();
   // rota só de teste para exercitar o tratamento de validação
-  app.post('/api/__echo', { schema: { body: z.object({ qty: z.number().int().positive() }) } }, (req) => req.body);
+  app.post(
+    '/api/__echo',
+    { schema: { body: z.object({ qty: z.number().int().positive() }) } },
+    (req) => req.body,
+  );
   await app.ready();
 });
 afterAll(() => app.close());

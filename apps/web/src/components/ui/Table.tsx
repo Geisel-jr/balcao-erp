@@ -14,7 +14,11 @@ export function THead({ children }: { children: ReactNode }) {
   return <thead className="sticky top-0 z-[1] bg-wash">{children}</thead>;
 }
 
-export function Th({ className, align = 'left', ...rest }: ThHTMLAttributes<HTMLTableCellElement> & { align?: 'left' | 'right' | 'center' }) {
+export function Th({
+  className,
+  align = 'left',
+  ...rest
+}: ThHTMLAttributes<HTMLTableCellElement> & { align?: 'left' | 'right' | 'center' }) {
   return (
     <th
       scope="col"
@@ -54,13 +58,18 @@ export function SortTh<K extends string>({
         className={clsx('inline-flex items-center gap-1 hover:text-ink', active && 'text-ink')}
       >
         {label}
-        {active && (order === 'asc' ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />)}
+        {active &&
+          (order === 'asc' ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />)}
       </button>
     </Th>
   );
 }
 
-export function Tr({ className, interactive, ...rest }: HTMLAttributes<HTMLTableRowElement> & { interactive?: boolean }) {
+export function Tr({
+  className,
+  interactive,
+  ...rest
+}: HTMLAttributes<HTMLTableRowElement> & { interactive?: boolean }) {
   return (
     <tr
       className={clsx(
@@ -73,7 +82,11 @@ export function Tr({ className, interactive, ...rest }: HTMLAttributes<HTMLTable
   );
 }
 
-export function Td({ className, align = 'left', ...rest }: TdHTMLAttributes<HTMLTableCellElement> & { align?: 'left' | 'right' | 'center' }) {
+export function Td({
+  className,
+  align = 'left',
+  ...rest
+}: TdHTMLAttributes<HTMLTableCellElement> & { align?: 'left' | 'right' | 'center' }) {
   return (
     <td
       className={clsx(
@@ -94,7 +107,10 @@ export function SkeletonRows({ cols, rows = 8 }: { cols: number; rows?: number }
         <tr key={r} className="border-b border-line">
           {Array.from({ length: cols }, (_, c) => (
             <td key={c} className="h-12 px-4">
-              <div className="h-3 animate-pulse rounded-xs bg-line" style={{ width: `${40 + ((r * 7 + c * 13) % 45)}%` }} />
+              <div
+                className="h-3 animate-pulse rounded-xs bg-line"
+                style={{ width: `${40 + ((r * 7 + c * 13) % 45)}%` }}
+              />
             </td>
           ))}
         </tr>

@@ -25,7 +25,10 @@ export default function ProductDetailPage() {
   const [adjusting, setAdjusting] = useState(false);
   const [page, setPage] = useState(1);
 
-  const product = useQuery({ queryKey: ['products', id], queryFn: () => api<Product>(`/products/${id}`) });
+  const product = useQuery({
+    queryKey: ['products', id],
+    queryFn: () => api<Product>(`/products/${id}`),
+  });
   const chart = useQuery({
     queryKey: ['movements', 'chart', id],
     queryFn: () => api<Paged<Movement>>(`/stock/movements?productId=${id}&pageSize=100`),
@@ -33,12 +36,14 @@ export default function ProductDetailPage() {
   });
   const ledger = useQuery({
     queryKey: ['movements', 'ledger', id, page],
-    queryFn: () => api<Paged<Movement>>(`/stock/movements?productId=${id}&page=${page}&pageSize=15`),
+    queryFn: () =>
+      api<Paged<Movement>>(`/stock/movements?productId=${id}&page=${page}&pageSize=15`),
     enabled: can('stock:read'),
     placeholderData: (prev) => prev,
   });
 
-  if (product.isError) return <ErrorState error={product.error} onRetry={() => void product.refetch()} />;
+  if (product.isError)
+    return <ErrorState error={product.error} onRetry={() => void product.refetch()} />;
   const p = product.data;
   const margin = p && p.priceCents > 0 ? (p.priceCents - p.costCents) / p.priceCents : 0;
 
@@ -57,7 +62,10 @@ export default function ProductDetailPage() {
         }
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Link to="/produtos" className="inline-flex items-center gap-1 text-ultra-600 hover:underline">
+            <Link
+              to="/produtos"
+              className="inline-flex items-center gap-1 text-ultra-600 hover:underline"
+            >
               <ArrowLeft className="size-3.5" /> Produtos
             </Link>
             {p && (
@@ -74,12 +82,19 @@ export default function ProductDetailPage() {
           p && (
             <>
               {can('stock:adjust') && (
-                <Button icon={<SlidersHorizontal className="size-4" />} onClick={() => setAdjusting(true)}>
+                <Button
+                  icon={<SlidersHorizontal className="size-4" />}
+                  onClick={() => setAdjusting(true)}
+                >
                   Ajustar estoque
                 </Button>
               )}
               {can('products:write') && (
-                <Button variant="primary" icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>
+                <Button
+                  variant="primary"
+                  icon={<Pencil className="size-4" />}
+                  onClick={() => setEditing(true)}
+                >
                   Editar
                 </Button>
               )}
@@ -97,11 +112,31 @@ export default function ProductDetailPage() {
                 note: <StockBadge qty={p.stockQty} min={p.minStock} unit={p.unit} />,
                 tone: p.stockQty === 0 ? 'verm' : undefined,
               },
-              { label: 'Estoque mínimo', value: formatQty(p.minStock), note: p.minStock ? 'Gatilho de reposição' : 'Sem mínimo definido' },
-              { label: 'Custo médio', value: formatMoney(p.costCents), note: 'Ponderado pelas entradas' },
-              { label: 'Preço de venda', value: formatMoney(p.priceCents), note: `Margem ${formatPct(margin)}` },
-              { label: 'Valor a custo', value: formatMoney(p.stockQty * p.costCents), note: 'Saldo × custo médio' },
-              { label: 'Valor de venda', value: formatMoney(p.stockQty * p.priceCents), note: 'Saldo × preço' },
+              {
+                label: 'Estoque mínimo',
+                value: formatQty(p.minStock),
+                note: p.minStock ? 'Gatilho de reposição' : 'Sem mínimo definido',
+              },
+              {
+                label: 'Custo médio',
+                value: formatMoney(p.costCents),
+                note: 'Ponderado pelas entradas',
+              },
+              {
+                label: 'Preço de venda',
+                value: formatMoney(p.priceCents),
+                note: `Margem ${formatPct(margin)}`,
+              },
+              {
+                label: 'Valor a custo',
+                value: formatMoney(p.stockQty * p.costCents),
+                note: 'Saldo × custo médio',
+              },
+              {
+                label: 'Valor de venda',
+                value: formatMoney(p.stockQty * p.priceCents),
+                note: 'Saldo × preço',
+              },
             ]}
           />
         ) : (
@@ -110,8 +145,21 @@ export default function ProductDetailPage() {
 
         {can('stock:read') && (
           <>
-            <Panel title="Escada de estoque" actions={chart.data && <span className="text-[13px] text-ink-3">Últimos {formatQty(chart.data.data.length)} movimentos</span>}>
-              {chart.isPending ? <Skeleton className="m-4 h-72" /> : chart.data ? <StockStaircase movements={chart.data.data} minStock={p?.minStock ?? 0} /> : null}
+            <Panel
+              title="Escada de estoque"
+              actions={
+                chart.data && (
+                  <span className="text-[13px] text-ink-3">
+                    Últimos {formatQty(chart.data.data.length)} movimentos
+                  </span>
+                )
+              }
+            >
+              {chart.isPending ? (
+                <Skeleton className="m-4 h-72" />
+              ) : chart.data ? (
+                <StockStaircase movements={chart.data.data} minStock={p?.minStock ?? 0} />
+              ) : null}
             </Panel>
 
             <Panel title="Livro-razão do produto">
@@ -129,7 +177,11 @@ export default function ProductDetailPage() {
                   </tr>
                 </THead>
                 <tbody>
-                  {ledger.isPending ? <SkeletonRows cols={8} rows={6} /> : ledger.data?.data.map((m) => <MovementRow key={m.id} m={m} />)}
+                  {ledger.isPending ? (
+                    <SkeletonRows cols={8} rows={6} />
+                  ) : (
+                    ledger.data?.data.map((m) => <MovementRow key={m.id} m={m} />)
+                  )}
                 </tbody>
               </Table>
               <Pagination meta={ledger.data?.meta} onPage={setPage} noun="movimentos" />

@@ -25,23 +25,36 @@ export default function SuppliersPage() {
   const [editing, setEditing] = useState<Supplier | 'new' | null>(null);
   const q = useDebounced(search);
   const params = { search: q, page, pageSize: 25 };
-  const list = useQuery({ queryKey: ['suppliers', params], queryFn: () => api<Paged<Supplier>>(`/suppliers${qs(params)}`), placeholderData: (p) => p });
+  const list = useQuery({
+    queryKey: ['suppliers', params],
+    queryFn: () => api<Paged<Supplier>>(`/suppliers${qs(params)}`),
+    placeholderData: (p) => p,
+  });
 
   return (
     <>
       <PageHeader
         title="Fornecedores"
-        description={list.data ? `${formatQty(list.data.meta.total)} fornecedores` : 'Quem abastece a loja'}
+        description={
+          list.data ? `${formatQty(list.data.meta.total)} fornecedores` : 'Quem abastece a loja'
+        }
         actions={
           write && (
-            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+            <Button
+              variant="primary"
+              icon={<Plus className="size-4" />}
+              onClick={() => setEditing('new')}
+            >
               Novo fornecedor
             </Button>
           )
         }
       >
         <div className="relative w-full sm:w-80">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"
+            aria-hidden
+          />
           <Input
             type="search"
             aria-label="Buscar fornecedor"
@@ -70,7 +83,11 @@ export default function SuppliersPage() {
                     <Th align="right">Produtos</Th>
                     <Th align="right">Entradas</Th>
                     <Th>Situação</Th>
-                    {write && <Th><span className="sr-only">Ações</span></Th>}
+                    {write && (
+                      <Th>
+                        <span className="sr-only">Ações</span>
+                      </Th>
+                    )}
                   </tr>
                 </THead>
                 <tbody>
@@ -90,7 +107,9 @@ export default function SuppliersPage() {
                         </Td>
                         <Td align="right">{formatQty(s.productCount ?? 0)}</Td>
                         <Td align="right">{formatQty(s.purchaseCount ?? 0)}</Td>
-                        <Td>{s.active ? <Badge tone="mata">Ativo</Badge> : <Badge>Inativo</Badge>}</Td>
+                        <Td>
+                          {s.active ? <Badge tone="mata">Ativo</Badge> : <Badge>Inativo</Badge>}
+                        </Td>
                         {write && (
                           <Td align="right">
                             <IconButton label={`Editar ${s.name}`} onClick={() => setEditing(s)}>
@@ -103,7 +122,9 @@ export default function SuppliersPage() {
                   )}
                 </tbody>
               </Table>
-              {list.data?.data.length === 0 && <EmptyState icon={Truck} title="Nenhum fornecedor encontrado" />}
+              {list.data?.data.length === 0 && (
+                <EmptyState icon={Truck} title="Nenhum fornecedor encontrado" />
+              )}
               <Pagination meta={list.data?.meta} onPage={setPage} noun="fornecedores" />
             </>
           )}
@@ -116,7 +137,13 @@ export default function SuppliersPage() {
 
 const empty = { name: '', document: '', contactName: '', phone: '', email: '', active: true };
 
-function SupplierDialog({ supplier, onClose }: { supplier: Supplier | 'new' | null; onClose: () => void }) {
+function SupplierDialog({
+  supplier,
+  onClose,
+}: {
+  supplier: Supplier | 'new' | null;
+  onClose: () => void;
+}) {
   const qc = useQueryClient();
   const editing = supplier && supplier !== 'new' ? supplier : null;
   const [form, setForm] = useState(empty);
@@ -137,7 +164,10 @@ function SupplierDialog({ supplier, onClose }: { supplier: Supplier | 'new' | nu
   const set = (k: keyof typeof form, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
   const save = useMutation({
-    mutationFn: () => (editing ? api(`/suppliers/${editing.id}`, { method: 'PUT', json: form }) : api('/suppliers', { method: 'POST', json: form })),
+    mutationFn: () =>
+      editing
+        ? api(`/suppliers/${editing.id}`, { method: 'PUT', json: form })
+        : api('/suppliers', { method: 'POST', json: form }),
     onSuccess: () => {
       toast.success(editing ? 'Fornecedor atualizado' : 'Fornecedor cadastrado');
       void qc.invalidateQueries({ queryKey: ['suppliers'] });
@@ -169,19 +199,53 @@ function SupplierDialog({ supplier, onClose }: { supplier: Supplier | 'new' | nu
         }}
         noValidate
       >
-        <TextField wrapperClassName="col-span-2" label="Razão social ou nome" required autoFocus value={form.name} onChange={(e) => set('name', e.target.value)} error={err?.field('name')} />
+        <TextField
+          wrapperClassName="col-span-2"
+          label="Razão social ou nome"
+          required
+          autoFocus
+          value={form.name}
+          onChange={(e) => set('name', e.target.value)}
+          error={err?.field('name')}
+        />
         <TextField
           label="CNPJ ou CPF"
           value={form.document}
           onChange={(e) => set('document', e.target.value)}
-          error={err?.field('document') ?? (err?.code === 'CONFLICT' ? 'Documento já cadastrado em outro fornecedor' : undefined)}
+          error={
+            err?.field('document') ??
+            (err?.code === 'CONFLICT' ? 'Documento já cadastrado em outro fornecedor' : undefined)
+          }
           className="num"
           inputMode="numeric"
         />
-        <TextField label="Telefone" value={form.phone} onChange={(e) => set('phone', e.target.value)} className="num" inputMode="tel" />
-        <TextField label="Pessoa de contato" value={form.contactName} onChange={(e) => set('contactName', e.target.value)} />
-        <TextField label="E-mail" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} error={err?.field('email')} />
-        {editing && <Checkbox className="col-span-2" label="Ativo (aceita novas entradas)" checked={form.active} onChange={(e) => set('active', e.target.checked)} />}
+        <TextField
+          label="Telefone"
+          value={form.phone}
+          onChange={(e) => set('phone', e.target.value)}
+          className="num"
+          inputMode="tel"
+        />
+        <TextField
+          label="Pessoa de contato"
+          value={form.contactName}
+          onChange={(e) => set('contactName', e.target.value)}
+        />
+        <TextField
+          label="E-mail"
+          type="email"
+          value={form.email}
+          onChange={(e) => set('email', e.target.value)}
+          error={err?.field('email')}
+        />
+        {editing && (
+          <Checkbox
+            className="col-span-2"
+            label="Ativo (aceita novas entradas)"
+            checked={form.active}
+            onChange={(e) => set('active', e.target.checked)}
+          />
+        )}
       </form>
     </Dialog>
   );

@@ -13,7 +13,7 @@ function cell(value: CsvCell): string {
 /** CSV no formato que o Excel em português abre direto: BOM UTF-8, `;` e CRLF. */
 export function toCsv(headers: string[], rows: CsvCell[][]): string {
   const lines = [headers, ...rows].map((r) => r.map(cell).join(';'));
-  return `﻿${lines.join('\r\n')}\r\n`;
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
 export function centsToDecimal(cents: number): string {

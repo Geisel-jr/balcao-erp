@@ -21,7 +21,10 @@ export function LedgerStrip({ items, className }: { items: LedgerFigure[]; class
       )}
     >
       {items.map((it) => (
-        <div key={it.label} className="flex flex-col gap-1 border-b border-line px-5 py-4 last:border-b-0 sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:border-b-0 lg:[&:nth-child(2n)]:border-r lg:last:border-r-0">
+        <div
+          key={it.label}
+          className="flex flex-col gap-1 border-b border-line px-5 py-4 last:border-b-0 sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:border-b-0 lg:[&:nth-child(2n)]:border-r lg:last:border-r-0"
+        >
           <dt className="text-[13px] font-medium text-ink-3">{it.label}</dt>
           <dd
             className={clsx(

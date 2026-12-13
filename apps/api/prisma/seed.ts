@@ -316,7 +316,12 @@ async function main() {
   });
 
   const counters: Partial<Record<Cat, number>> = {};
-  type SeedProduct = Product & { baseCost: number; popularity: number; supplierKey: SupplierKey; cat: Cat };
+  type SeedProduct = Product & {
+    baseCost: number;
+    popularity: number;
+    supplierKey: SupplierKey;
+    cat: Cat;
+  };
   const products: SeedProduct[] = [];
   for (const [i, [name, cat, sup, price, cost, min, popularity, unit]] of PRODUCTS.entries()) {
     counters[cat] = (counters[cat] ?? 0) + 1;

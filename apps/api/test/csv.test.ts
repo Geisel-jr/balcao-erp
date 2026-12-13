@@ -3,8 +3,14 @@ import { centsToDecimal, toCsv } from '../src/modules/reports/csv.js';
 
 describe('CSV para Excel pt-BR', () => {
   it('começa com BOM, usa ; e CRLF', () => {
-    const csv = toCsv(['SKU', 'Qtd'], [['A1', 3], ['B2', 4]]);
-    expect(csv.startsWith('﻿')).toBe(true);
+    const csv = toCsv(
+      ['SKU', 'Qtd'],
+      [
+        ['A1', 3],
+        ['B2', 4],
+      ],
+    );
+    expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv.slice(1)).toBe('SKU;Qtd\r\nA1;3\r\nB2;4\r\n');
   });
 
@@ -15,7 +21,7 @@ describe('CSV para Excel pt-BR', () => {
 
   it('neutraliza fórmulas (injeção de CSV)', () => {
     const csv = toCsv(['Nome'], [['=HYPERLINK("x")'], ['+1'], ['-2 un'], ['@soma']]);
-    expect(csv.slice(1)).toBe("Nome\r\n\"'=HYPERLINK(\"\"x\"\")\"\r\n'+1\r\n'-2 un\r\n'@soma\r\n");
+    expect(csv.slice(1)).toBe('Nome\r\n"\'=HYPERLINK(""x"")"\r\n\'+1\r\n\'-2 un\r\n\'@soma\r\n');
   });
 
   it('números negativos continuam números', () => {

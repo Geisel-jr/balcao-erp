@@ -17,7 +17,9 @@ export class ApiError extends Error {
   /** Mensagem de validação de um campo específico, quando a API devolveu. */
   field(path: string): string | undefined {
     if (!Array.isArray(this.details)) return undefined;
-    const hit = (this.details as { path?: string; message?: string }[]).find((d) => d.path === path);
+    const hit = (this.details as { path?: string; message?: string }[]).find(
+      (d) => d.path === path,
+    );
     return hit?.message;
   }
 }
@@ -36,7 +38,10 @@ export function qs(params: object) {
   return s ? `?${s}` : '';
 }
 
-export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  init: RequestInit & { json?: unknown } = {},
+): Promise<T> {
   const { json, headers, ...rest } = init;
   const res = await fetch(`/api${path}`, {
     credentials: 'same-origin',
@@ -72,7 +77,8 @@ export const errorMessage = (err: unknown) =>
 export async function download(path: string) {
   const res = await fetch(`/api${path}`, { credentials: 'same-origin' });
   if (!res.ok) throw new ApiError(res.status, 'DOWNLOAD', 'Não foi possível gerar o arquivo.');
-  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'relatorio.csv';
+  const name =
+    /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'relatorio.csv';
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   a.click();

@@ -35,8 +35,12 @@ export function MovementRow({ m, showProduct }: { m: Movement; showProduct?: boo
       <Td align="right" className={m.quantity > 0 ? 'font-semibold text-mata' : 'font-semibold'}>
         {m.quantity > 0 ? `+${formatQty(m.quantity)}` : `−${formatQty(-m.quantity)}`}
       </Td>
-      <Td align="right" className="font-medium">{formatQty(m.balanceAfter)}</Td>
-      <Td align="right" className="text-ink-2">{m.unitCostCents !== null ? formatMoney(m.unitCostCents) : '—'}</Td>
+      <Td align="right" className="font-medium">
+        {formatQty(m.balanceAfter)}
+      </Td>
+      <Td align="right" className="text-ink-2">
+        {m.unitCostCents !== null ? formatMoney(m.unitCostCents) : '—'}
+      </Td>
       <Td className="whitespace-nowrap text-ink-2">{m.user.name}</Td>
       <Td className="max-w-64 truncate text-ink-3" title={m.note ?? undefined}>
         {m.note ?? ''}

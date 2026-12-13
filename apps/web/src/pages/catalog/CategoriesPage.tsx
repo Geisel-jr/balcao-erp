@@ -40,7 +40,11 @@ export default function CategoriesPage() {
         description="Agrupam os produtos nos filtros e nos relatórios"
         actions={
           write && (
-            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+            <Button
+              variant="primary"
+              icon={<Plus className="size-4" />}
+              onClick={() => setEditing('new')}
+            >
               Nova categoria
             </Button>
           )
@@ -58,7 +62,11 @@ export default function CategoriesPage() {
                     <Th>Nome</Th>
                     <Th>Descrição</Th>
                     <Th align="right">Produtos</Th>
-                    {write && <Th><span className="sr-only">Ações</span></Th>}
+                    {write && (
+                      <Th>
+                        <span className="sr-only">Ações</span>
+                      </Th>
+                    )}
                   </tr>
                 </THead>
                 <tbody>
@@ -79,7 +87,11 @@ export default function CategoriesPage() {
                             <IconButton label={`Editar ${c.name}`} onClick={() => setEditing(c)}>
                               <Pencil className="size-4" />
                             </IconButton>
-                            <IconButton label={`Excluir ${c.name}`} onClick={() => setDeleting(c)} className="hover:text-verm">
+                            <IconButton
+                              label={`Excluir ${c.name}`}
+                              onClick={() => setDeleting(c)}
+                              className="hover:text-verm"
+                            >
                               <Trash2 className="size-4" />
                             </IconButton>
                           </Td>
@@ -90,8 +102,19 @@ export default function CategoriesPage() {
                 </tbody>
               </Table>
               {list.data?.data.length === 0 && (
-                <EmptyState icon={Tags} title="Nenhuma categoria" action={write && <Button variant="primary" onClick={() => setEditing('new')}>Criar a primeira</Button>}>
-                  Todo produto pertence a uma categoria. Crie as seções da loja: Mercearia, Bebidas, Limpeza…
+                <EmptyState
+                  icon={Tags}
+                  title="Nenhuma categoria"
+                  action={
+                    write && (
+                      <Button variant="primary" onClick={() => setEditing('new')}>
+                        Criar a primeira
+                      </Button>
+                    )
+                  }
+                >
+                  Todo produto pertence a uma categoria. Crie as seções da loja: Mercearia, Bebidas,
+                  Limpeza…
                 </EmptyState>
               )}
             </>
@@ -113,7 +136,12 @@ export default function CategoriesPage() {
         footer={
           <>
             <Button onClick={() => setDeleting(null)}>Voltar</Button>
-            <Button variant="danger" disabled={Boolean(deleting?.productCount)} loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting)}>
+            <Button
+              variant="danger"
+              disabled={Boolean(deleting?.productCount)}
+              loading={remove.isPending}
+              onClick={() => deleting && remove.mutate(deleting)}
+            >
               Excluir
             </Button>
           </>
@@ -125,7 +153,13 @@ export default function CategoriesPage() {
   );
 }
 
-function CategoryDialog({ category, onClose }: { category: Category | 'new' | null; onClose: () => void }) {
+function CategoryDialog({
+  category,
+  onClose,
+}: {
+  category: Category | 'new' | null;
+  onClose: () => void;
+}) {
   const qc = useQueryClient();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -173,8 +207,23 @@ function CategoryDialog({ category, onClose }: { category: Category | 'new' | nu
         }}
         noValidate
       >
-        <TextField label="Nome" required autoFocus value={name} onChange={(e) => setName(e.target.value)} error={err?.field('name') ?? (err?.code === 'CONFLICT' ? 'Já existe uma categoria com esse nome' : undefined)} />
-        <TextAreaField label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
+        <TextField
+          label="Nome"
+          required
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          error={
+            err?.field('name') ??
+            (err?.code === 'CONFLICT' ? 'Já existe uma categoria com esse nome' : undefined)
+          }
+        />
+        <TextAreaField
+          label="Descrição"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={2}
+        />
       </form>
     </Dialog>
   );

@@ -71,7 +71,8 @@ export interface Product {
   updatedAt: string;
 }
 
-export type MovementType = 'PURCHASE' | 'SALE' | 'SALE_CANCEL' | 'ADJUSTMENT_IN' | 'ADJUSTMENT_OUT' | 'LOSS';
+export type MovementType =
+  'PURCHASE' | 'SALE' | 'SALE_CANCEL' | 'ADJUSTMENT_IN' | 'ADJUSTMENT_OUT' | 'LOSS';
 
 export interface Movement {
   id: string;

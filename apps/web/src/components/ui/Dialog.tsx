@@ -16,7 +16,16 @@ interface Props {
 }
 
 /** Diálogo nativo (<dialog>): foco preso, Esc fecha, aparece acima de tudo. */
-export function Dialog({ open, onClose, title, description, children, footer, variant = 'center', size = 'md' }: Props) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  variant = 'center',
+  size = 'md',
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -28,7 +37,9 @@ export function Dialog({ open, onClose, title, description, children, footer, va
       requestAnimationFrame(() => {
         const target =
           el.querySelector<HTMLElement>('[data-autofocus]') ??
-          el.querySelector<HTMLElement>('[data-dialog-body] :is(input:not([type=hidden]):not([type=radio]):not([disabled]), select, textarea)');
+          el.querySelector<HTMLElement>(
+            '[data-dialog-body] :is(input:not([type=hidden]):not([type=radio]):not([disabled]), select, textarea)',
+          );
         target?.focus();
       });
     }
@@ -67,8 +78,14 @@ export function Dialog({ open, onClose, title, description, children, footer, va
           <X className="size-5" />
         </IconButton>
       </header>
-      <div data-dialog-body className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
-      {footer && <footer className="flex justify-end gap-2 border-t border-line bg-wash px-6 py-3">{footer}</footer>}
+      <div data-dialog-body className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        {children}
+      </div>
+      {footer && (
+        <footer className="flex justify-end gap-2 border-t border-line bg-wash px-6 py-3">
+          {footer}
+        </footer>
+      )}
     </dialog>
   );
 }

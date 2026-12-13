@@ -1,7 +1,17 @@
 import { clsx } from 'clsx';
 import { useRef, type KeyboardEvent } from 'react';
 
-export function Tabs<K extends string>({ tabs, value, onChange, label }: { tabs: { key: K; label: string }[]; value: K; onChange: (k: K) => void; label: string }) {
+export function Tabs<K extends string>({
+  tabs,
+  value,
+  onChange,
+  label,
+}: {
+  tabs: { key: K; label: string }[];
+  value: K;
+  onChange: (k: K) => void;
+  label: string;
+}) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (e: KeyboardEvent, i: number) => {
     const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -12,7 +22,11 @@ export function Tabs<K extends string>({ tabs, value, onChange, label }: { tabs:
     refs.current[next]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className="flex gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+    <div
+      role="tablist"
+      aria-label={label}
+      className="flex gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
+    >
       {tabs.map((t, i) => {
         const on = t.key === value;
         return (

@@ -21,25 +21,51 @@ beforeEach(async () => {
 const sell = (payload: object, cookie = seller.cookie) =>
   app.inject({ method: 'POST', url: '/api/sales', payload, headers: { cookie } });
 const cancel = (id: string, cookie = manager, reason = 'Cliente desistiu') =>
-  app.inject({ method: 'POST', url: `/api/sales/${id}/cancel`, payload: { reason }, headers: { cookie } });
+  app.inject({
+    method: 'POST',
+    url: `/api/sales/${id}/cancel`,
+    payload: { reason },
+    headers: { cookie },
+  });
 
 describe('venda', () => {
   it('baixa o estoque, calcula o total e guarda snapshot de preço e custo', async () => {
     const p = await makeProduct({ stockQty: 10, costCents: 600, priceCents: 1000 });
-    const res = await sell({ items: [{ productId: p.id, quantity: 2 }], discountCents: 150, paymentMethod: 'PIX' });
+    const res = await sell({
+      items: [{ productId: p.id, quantity: 2 }],
+      discountCents: 150,
+      paymentMethod: 'PIX',
+    });
     expect(res.statusCode).toBe(201);
     const sale = res.json();
-    expect(sale).toMatchObject({ subtotalCents: 2000, discountCents: 150, totalCents: 1850, status: 'COMPLETED', paymentMethod: 'PIX' });
-    expect(sale.items[0]).toMatchObject({ quantity: 2, unitPriceCents: 1000, unitCostCents: 600, totalCents: 2000 });
+    expect(sale).toMatchObject({
+      subtotalCents: 2000,
+      discountCents: 150,
+      totalCents: 1850,
+      status: 'COMPLETED',
+      paymentMethod: 'PIX',
+    });
+    expect(sale.items[0]).toMatchObject({
+      quantity: 2,
+      unitPriceCents: 1000,
+      unitCostCents: 600,
+      totalCents: 2000,
+    });
     expect((await prisma.product.findUniqueOrThrow({ where: { id: p.id } })).stockQty).toBe(8);
     expect(await ledgerSum(p.id)).toBe(8);
   });
 
   it('o preço gravado não muda quando o produto muda depois', async () => {
     const p = await makeProduct({ stockQty: 5, priceCents: 1000 });
-    const sale = (await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })).json();
+    const sale = (
+      await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })
+    ).json();
     await prisma.product.update({ where: { id: p.id }, data: { priceCents: 5000 } });
-    const detail = await app.inject({ method: 'GET', url: `/api/sales/${sale.id}`, headers: { cookie: seller.cookie } });
+    const detail = await app.inject({
+      method: 'GET',
+      url: `/api/sales/${sale.id}`,
+      headers: { cookie: seller.cookie },
+    });
     expect(detail.json().items[0].unitPriceCents).toBe(1000);
   });
 
@@ -68,7 +94,11 @@ describe('venda', () => {
 
   it('desconto maior que o subtotal → 400', async () => {
     const p = await makeProduct({ stockQty: 5, priceCents: 1000 });
-    const res = await sell({ items: [{ productId: p.id, quantity: 1 }], discountCents: 1001, paymentMethod: 'CASH' });
+    const res = await sell({
+      items: [{ productId: p.id, quantity: 1 }],
+      discountCents: 1001,
+      paymentMethod: 'CASH',
+    });
     expect(res.statusCode).toBe(400);
     expect(res.json().error.message).toMatch(/desconto/i);
   });
@@ -82,39 +112,62 @@ describe('venda', () => {
 
   it('produto repetido → 400', async () => {
     const p = await makeProduct({ stockQty: 5 });
-    const res = await sell({ items: [{ productId: p.id, quantity: 1 }, { productId: p.id, quantity: 1 }], paymentMethod: 'CASH' });
+    const res = await sell({
+      items: [
+        { productId: p.id, quantity: 1 },
+        { productId: p.id, quantity: 1 },
+      ],
+      paymentMethod: 'CASH',
+    });
     expect(res.statusCode).toBe(400);
   });
 
   it('numeração sequencial', async () => {
     const p = await makeProduct({ stockQty: 5 });
-    const n1 = (await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })).json().number;
-    const n2 = (await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'DEBIT' })).json().number;
+    const n1 = (
+      await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })
+    ).json().number;
+    const n2 = (
+      await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'DEBIT' })
+    ).json().number;
     expect([n1, n2]).toEqual([1, 2]);
   });
 
   it('estoquista não vende (403)', async () => {
     const p = await makeProduct({ stockQty: 5 });
     const { cookie } = await loginAs(app, 'STOCKIST');
-    expect((await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' }, cookie)).statusCode).toBe(403);
+    expect(
+      (await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' }, cookie))
+        .statusCode,
+    ).toBe(403);
   });
 });
 
 describe('cancelamento', () => {
   it('devolve o estoque com movimentos SALE_CANCEL e marca a venda', async () => {
     const p = await makeProduct({ stockQty: 10 });
-    const sale = (await sell({ items: [{ productId: p.id, quantity: 4 }], paymentMethod: 'CASH' })).json();
+    const sale = (
+      await sell({ items: [{ productId: p.id, quantity: 4 }], paymentMethod: 'CASH' })
+    ).json();
     const res = await cancel(sale.id);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ status: 'CANCELED', cancelReason: 'Cliente desistiu', canceledBy: { id: expect.any(String) } });
+    expect(res.json()).toMatchObject({
+      status: 'CANCELED',
+      cancelReason: 'Cliente desistiu',
+      canceledBy: { id: expect.any(String) },
+    });
     expect((await prisma.product.findUniqueOrThrow({ where: { id: p.id } })).stockQty).toBe(10);
-    const back = await prisma.stockMovement.findFirstOrThrow({ where: { saleId: sale.id, type: 'SALE_CANCEL' } });
+    const back = await prisma.stockMovement.findFirstOrThrow({
+      where: { saleId: sale.id, type: 'SALE_CANCEL' },
+    });
     expect(back).toMatchObject({ quantity: 4, balanceAfter: 10 });
   });
 
   it('não cancela duas vezes', async () => {
     const p = await makeProduct({ stockQty: 10 });
-    const sale = (await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })).json();
+    const sale = (
+      await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })
+    ).json();
     await cancel(sale.id);
     const again = await cancel(sale.id);
     expect(again.statusCode).toBe(409);
@@ -123,13 +176,17 @@ describe('cancelamento', () => {
 
   it('vendedor não cancela (403)', async () => {
     const p = await makeProduct({ stockQty: 10 });
-    const sale = (await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })).json();
+    const sale = (
+      await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })
+    ).json();
     expect((await cancel(sale.id, seller.cookie)).statusCode).toBe(403);
   });
 
   it('motivo é obrigatório', async () => {
     const p = await makeProduct({ stockQty: 10 });
-    const sale = (await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })).json();
+    const sale = (
+      await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })
+    ).json();
     expect((await cancel(sale.id, manager, 'ok')).statusCode).toBe(400);
   });
 });
@@ -141,34 +198,62 @@ describe('consulta de vendas', () => {
     await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' });
     await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' }, other.cookie);
 
-    const mine = await app.inject({ method: 'GET', url: '/api/sales', headers: { cookie: seller.cookie } });
+    const mine = await app.inject({
+      method: 'GET',
+      url: '/api/sales',
+      headers: { cookie: seller.cookie },
+    });
     expect(mine.json().meta.total).toBe(1);
     expect(mine.json().data[0].user.id).toBe(seller.user.id);
 
-    const forced = await app.inject({ method: 'GET', url: `/api/sales?userId=${other.user.id}`, headers: { cookie: seller.cookie } });
+    const forced = await app.inject({
+      method: 'GET',
+      url: `/api/sales?userId=${other.user.id}`,
+      headers: { cookie: seller.cookie },
+    });
     expect(forced.json().meta.total).toBe(1);
     expect(forced.json().data[0].user.id).toBe(seller.user.id);
 
-    const all = await app.inject({ method: 'GET', url: '/api/sales', headers: { cookie: manager } });
+    const all = await app.inject({
+      method: 'GET',
+      url: '/api/sales',
+      headers: { cookie: manager },
+    });
     expect(all.json().meta.total).toBe(2);
   });
 
   it('vendedor que abre a venda de outro recebe 404', async () => {
     const p = await makeProduct({ stockQty: 10 });
     const other = await loginAs(app, 'SELLER');
-    const sale = (await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' }, other.cookie)).json();
-    const res = await app.inject({ method: 'GET', url: `/api/sales/${sale.id}`, headers: { cookie: seller.cookie } });
+    const sale = (
+      await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' }, other.cookie)
+    ).json();
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/sales/${sale.id}`,
+      headers: { cookie: seller.cookie },
+    });
     expect(res.statusCode).toBe(404);
   });
 
   it('filtra por status e período', async () => {
     const p = await makeProduct({ stockQty: 10 });
-    const s1 = (await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })).json();
+    const s1 = (
+      await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' })
+    ).json();
     await sell({ items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'CASH' });
     await cancel(s1.id);
-    const canceled = await app.inject({ method: 'GET', url: '/api/sales?status=CANCELED', headers: { cookie: manager } });
+    const canceled = await app.inject({
+      method: 'GET',
+      url: '/api/sales?status=CANCELED',
+      headers: { cookie: manager },
+    });
     expect(canceled.json().data.map((s: { id: string }) => s.id)).toEqual([s1.id]);
-    const future = await app.inject({ method: 'GET', url: '/api/sales?from=2099-01-01', headers: { cookie: manager } });
+    const future = await app.inject({
+      method: 'GET',
+      url: '/api/sales?from=2099-01-01',
+      headers: { cookie: manager },
+    });
     expect(future.json().meta.total).toBe(0);
   });
 });

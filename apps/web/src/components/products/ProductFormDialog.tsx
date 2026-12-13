@@ -49,7 +49,15 @@ const fromProduct = (p?: Product): FormState => ({
   initialCostCents: null,
 });
 
-export function ProductFormDialog({ open, onClose, product }: { open: boolean; onClose: () => void; product?: Product }) {
+export function ProductFormDialog({
+  open,
+  onClose,
+  product,
+}: {
+  open: boolean;
+  onClose: () => void;
+  product?: Product;
+}) {
   const qc = useQueryClient();
   const categories = useCategories();
   const suppliers = useSuppliers();
@@ -64,7 +72,8 @@ export function ProductFormDialog({ open, onClose, product }: { open: boolean; o
     }
   }, [open, product]);
 
-  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof FormState>(k: K, v: FormState[K]) =>
+    setForm((f) => ({ ...f, [k]: v }));
 
   const save = useMutation({
     mutationFn: () => {
@@ -89,7 +98,9 @@ export function ProductFormDialog({ open, onClose, product }: { open: boolean; o
         : api<Product>('/products', { method: 'POST', json: body });
     },
     onSuccess: (p) => {
-      toast.success(editing ? 'Produto atualizado' : 'Produto cadastrado', { description: `${p.sku} · ${p.name}` });
+      toast.success(editing ? 'Produto atualizado' : 'Produto cadastrado', {
+        description: `${p.sku} · ${p.name}`,
+      });
       void qc.invalidateQueries({ queryKey: ['products'] });
       void qc.invalidateQueries({ queryKey: ['categories'] });
       onClose();
@@ -112,7 +123,11 @@ export function ProductFormDialog({ open, onClose, product }: { open: boolean; o
       onClose={onClose}
       variant="side"
       title={editing ? 'Editar produto' : 'Novo produto'}
-      description={editing ? 'Saldo e custo médio mudam só por movimentações.' : 'O saldo inicial entra no histórico como ajuste de entrada.'}
+      description={
+        editing
+          ? 'Saldo e custo médio mudam só por movimentações.'
+          : 'O saldo inicial entra no histórico como ajuste de entrada.'
+      }
       footer={
         <>
           <Button onClick={onClose}>Cancelar</Button>
@@ -122,7 +137,12 @@ export function ProductFormDialog({ open, onClose, product }: { open: boolean; o
         </>
       }
     >
-      <form id="product-form" onSubmit={submit} className="grid grid-cols-2 gap-x-4 gap-y-5" noValidate>
+      <form
+        id="product-form"
+        onSubmit={submit}
+        className="grid grid-cols-2 gap-x-4 gap-y-5"
+        noValidate
+      >
         <TextField
           wrapperClassName="col-span-2"
           label="Nome"
@@ -137,7 +157,12 @@ export function ProductFormDialog({ open, onClose, product }: { open: boolean; o
           required
           value={form.sku}
           onChange={(e) => set('sku', e.target.value.toUpperCase())}
-          error={fieldError('sku') ?? (error?.code === 'CONFLICT' ? 'SKU ou código de barras já usado em outro produto' : undefined)}
+          error={
+            fieldError('sku') ??
+            (error?.code === 'CONFLICT'
+              ? 'SKU ou código de barras já usado em outro produto'
+              : undefined)
+          }
           hint="Código interno, ex.: MER-012"
           className="num"
         />
@@ -150,7 +175,13 @@ export function ProductFormDialog({ open, onClose, product }: { open: boolean; o
           hint="EAN de 8 a 14 dígitos"
           className="num"
         />
-        <SelectField label="Categoria" required value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)} error={fieldError('categoryId')}>
+        <SelectField
+          label="Categoria"
+          required
+          value={form.categoryId}
+          onChange={(e) => set('categoryId', e.target.value)}
+          error={fieldError('categoryId')}
+        >
           <option value="">Selecione…</option>
           {categories.data?.data.map((c) => (
             <option key={c.id} value={c.id}>
@@ -158,7 +189,11 @@ export function ProductFormDialog({ open, onClose, product }: { open: boolean; o
             </option>
           ))}
         </SelectField>
-        <SelectField label="Fornecedor preferencial" value={form.supplierId} onChange={(e) => set('supplierId', e.target.value)}>
+        <SelectField
+          label="Fornecedor preferencial"
+          value={form.supplierId}
+          onChange={(e) => set('supplierId', e.target.value)}
+        >
           <option value="">Nenhum</option>
           {suppliers.data?.data.map((s) => (
             <option key={s.id} value={s.id} disabled={!s.active}>
@@ -167,8 +202,18 @@ export function ProductFormDialog({ open, onClose, product }: { open: boolean; o
             </option>
           ))}
         </SelectField>
-        <MoneyField label="Preço de venda" required value={form.priceCents} onChange={(v) => set('priceCents', v)} error={fieldError('priceCents')} />
-        <SelectField label="Unidade" value={form.unit} onChange={(e) => set('unit', e.target.value)}>
+        <MoneyField
+          label="Preço de venda"
+          required
+          value={form.priceCents}
+          onChange={(v) => set('priceCents', v)}
+          error={fieldError('priceCents')}
+        />
+        <SelectField
+          label="Unidade"
+          value={form.unit}
+          onChange={(e) => set('unit', e.target.value)}
+        >
           {UNITS.map(([v, l]) => (
             <option key={v} value={v}>
               {l} ({v})
@@ -187,7 +232,11 @@ export function ProductFormDialog({ open, onClose, product }: { open: boolean; o
         />
         {editing ? (
           <div className="flex items-end pb-2">
-            <Checkbox label="Produto ativo (aparece no caixa)" checked={form.active} onChange={(e) => set('active', e.target.checked)} />
+            <Checkbox
+              label="Produto ativo (aparece no caixa)"
+              checked={form.active}
+              onChange={(e) => set('active', e.target.checked)}
+            />
           </div>
         ) : (
           <div />

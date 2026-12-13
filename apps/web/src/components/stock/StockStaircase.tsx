@@ -1,12 +1,26 @@
 import { useMemo, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type DotProps } from 'recharts';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  type DotProps,
+} from 'recharts';
 import { formatDateTime, formatQty, shortDay, toInputDate } from '../../lib/format';
 import type { Movement, MovementType } from '../../lib/types';
 import { GlyphShape, MOVEMENT_META } from '../ui/MovementGlyph';
 
 type Group = 'in' | 'sale' | 'out';
 const GROUPS: { key: Group; label: string; types: MovementType[]; glyph: MovementType }[] = [
-  { key: 'in', label: 'Entradas', types: ['PURCHASE', 'ADJUSTMENT_IN', 'SALE_CANCEL'], glyph: 'PURCHASE' },
+  {
+    key: 'in',
+    label: 'Entradas',
+    types: ['PURCHASE', 'ADJUSTMENT_IN', 'SALE_CANCEL'],
+    glyph: 'PURCHASE',
+  },
   { key: 'sale', label: 'Vendas', types: ['SALE'], glyph: 'SALE' },
   { key: 'out', label: 'Perdas e ajustes', types: ['LOSS', 'ADJUSTMENT_OUT'], glyph: 'LOSS' },
 ];
@@ -22,7 +36,13 @@ interface Point {
  * Assinatura do Balcão: o saldo desenhado como escada do livro-razão.
  * Só ângulos retos; cada degrau é um movimento com seu glifo.
  */
-export function StockStaircase({ movements, minStock }: { movements: Movement[]; minStock: number }) {
+export function StockStaircase({
+  movements,
+  minStock,
+}: {
+  movements: Movement[];
+  minStock: number;
+}) {
   const [focus, setFocus] = useState<Group | null>(null);
   const points = useMemo<Point[]>(
     () =>
@@ -39,7 +59,11 @@ export function StockStaircase({ movements, minStock }: { movements: Movement[];
   }, [movements]);
 
   if (points.length === 0) {
-    return <p className="px-4 py-16 text-center text-sm text-ink-3">Sem movimentações ainda. O primeiro degrau aparece com a primeira entrada.</p>;
+    return (
+      <p className="px-4 py-16 text-center text-sm text-ink-3">
+        Sem movimentações ainda. O primeiro degrau aparece com a primeira entrada.
+      </p>
+    );
   }
 
   const Dot = (props: DotProps & { payload?: Point }) => {
@@ -58,7 +82,11 @@ export function StockStaircase({ movements, minStock }: { movements: Movement[];
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-1 px-4 pt-3" role="group" aria-label="Destacar tipo de movimento">
+      <div
+        className="flex flex-wrap items-center gap-1 px-4 pt-3"
+        role="group"
+        aria-label="Destacar tipo de movimento"
+      >
         {GROUPS.map((g) => {
           const on = focus === g.key;
           return (
@@ -68,7 +96,9 @@ export function StockStaircase({ movements, minStock }: { movements: Movement[];
               aria-pressed={on}
               onClick={() => setFocus(on ? null : g.key)}
               className={`inline-flex h-8 items-center gap-2 rounded-xs border px-2.5 text-[13px] transition-colors ${
-                on ? 'border-ink bg-ink text-white' : 'border-line text-ink-2 hover:border-line-strong'
+                on
+                  ? 'border-ink bg-ink text-white'
+                  : 'border-line text-ink-2 hover:border-line-strong'
               }`}
             >
               <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden>
@@ -120,13 +150,20 @@ export function StockStaircase({ movements, minStock }: { movements: Movement[];
               stroke="var(--color-ink)"
               strokeWidth={2}
               dot={<Dot />}
-              activeDot={{ r: 6, fill: 'var(--color-sol)', stroke: 'var(--color-ink)', strokeWidth: 2 }}
+              activeDot={{
+                r: 6,
+                fill: 'var(--color-sol)',
+                stroke: 'var(--color-ink)',
+                strokeWidth: 2,
+              }}
               isAnimationActive={false}
             />
             <Tooltip
               cursor={{ stroke: 'var(--color-ink-3)', strokeDasharray: '3 3' }}
               content={({ active, payload }) => {
-                const p = active ? (payload?.find((x) => x.dataKey === 'balance')?.payload as Point | undefined) : undefined;
+                const p = active
+                  ? (payload?.find((x) => x.dataKey === 'balance')?.payload as Point | undefined)
+                  : undefined;
                 if (!p) return null;
                 const meta = MOVEMENT_META[p.m.type];
                 return (
@@ -140,14 +177,20 @@ export function StockStaircase({ movements, minStock }: { movements: Movement[];
                     <div className="mt-0.5 text-ink-3">{formatDateTime(p.m.createdAt)}</div>
                     <div className="num mt-2 flex justify-between gap-6">
                       <span className="text-ink-3">Quantidade</span>
-                      <span className="font-semibold">{p.m.quantity > 0 ? `+${formatQty(p.m.quantity)}` : formatQty(p.m.quantity)}</span>
+                      <span className="font-semibold">
+                        {p.m.quantity > 0 ? `+${formatQty(p.m.quantity)}` : formatQty(p.m.quantity)}
+                      </span>
                     </div>
                     <div className="num flex justify-between gap-6">
                       <span className="text-ink-3">Saldo após</span>
                       <span className="font-semibold">{formatQty(p.balance)}</span>
                     </div>
                     {(p.m.sale || p.m.purchase) && (
-                      <div className="mt-1 text-ink-3">{p.m.sale ? `Venda #${p.m.sale.number}` : `Entrada #${p.m.purchase!.number}`}</div>
+                      <div className="mt-1 text-ink-3">
+                        {p.m.sale
+                          ? `Venda #${p.m.sale.number}`
+                          : `Entrada #${p.m.purchase!.number}`}
+                      </div>
                     )}
                   </div>
                 );
@@ -158,7 +201,8 @@ export function StockStaircase({ movements, minStock }: { movements: Movement[];
       </div>
       <p className="px-4 pb-3 text-[12.5px] text-ink-3">
         Cada degrau é um movimento do livro-razão. A linha tracejada amarela é o estoque mínimo.
-        {points.length > 80 && ' Vendas aparecem como degraus; destaque "Vendas" para ver cada uma.'}
+        {points.length > 80 &&
+          ' Vendas aparecem como degraus; destaque "Vendas" para ver cada uma.'}
       </p>
     </div>
   );

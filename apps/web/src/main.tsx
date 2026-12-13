@@ -27,7 +27,8 @@ createRoot(document.getElementById('root')!).render(
           position="bottom-right"
           toastOptions={{
             classNames: {
-              toast: '!rounded-xs !border-line !font-sans !text-ink !shadow-[0_12px_32px_-12px_rgb(21_23_28/0.35)]',
+              toast:
+                '!rounded-xs !border-line !font-sans !text-ink !shadow-[0_12px_32px_-12px_rgb(21_23_28/0.35)]',
               description: '!text-ink-3',
             },
           }}

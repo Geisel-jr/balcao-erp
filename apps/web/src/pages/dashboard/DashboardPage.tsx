@@ -20,19 +20,28 @@ export default function DashboardPage() {
     queryFn: () => api<DashboardData>(`/reports/dashboard${qs(range)}`),
     placeholderData: (prev) => prev,
   });
-  const reorder = useQuery({ queryKey: ['reports', 'reorder'], queryFn: () => api<ReorderReport>('/reports/reorder') });
+  const reorder = useQuery({
+    queryKey: ['reports', 'reorder'],
+    queryFn: () => api<ReorderReport>('/reports/reorder'),
+  });
   const d = dash.data;
 
   return (
     <>
       <PageHeader
         title="Painel"
-        description={d ? `${formatDate(`${d.range.from}T12:00:00Z`)} a ${formatDate(`${d.range.to}T12:00:00Z`)}` : 'Como a loja está indo'}
+        description={
+          d
+            ? `${formatDate(`${d.range.from}T12:00:00Z`)} a ${formatDate(`${d.range.to}T12:00:00Z`)}`
+            : 'Como a loja está indo'
+        }
       >
         <DateRangeControl value={range} onChange={setRange} />
       </PageHeader>
 
-      <PageBody className={`flex flex-col gap-6 ${dash.isPlaceholderData ? 'opacity-70 transition-opacity' : ''}`}>
+      <PageBody
+        className={`flex flex-col gap-6 ${dash.isPlaceholderData ? 'opacity-70 transition-opacity' : ''}`}
+      >
         {dash.isError ? (
           <ErrorState error={dash.error} onRetry={() => void dash.refetch()} />
         ) : !d ? (
@@ -44,13 +53,32 @@ export default function DashboardPage() {
           <>
             <LedgerStrip
               items={[
-                { label: 'Faturamento', value: formatMoney(d.revenueCents), note: <Delta current={d.revenueCents} previous={d.previous.revenueCents} /> },
-                { label: 'Vendas concluídas', value: formatQty(d.salesCount), note: <Delta current={d.salesCount} previous={d.previous.salesCount} /> },
-                { label: 'Ticket médio', value: formatMoney(d.averageTicketCents), note: <Delta current={d.averageTicketCents} previous={d.previous.averageTicketCents} /> },
+                {
+                  label: 'Faturamento',
+                  value: formatMoney(d.revenueCents),
+                  note: <Delta current={d.revenueCents} previous={d.previous.revenueCents} />,
+                },
+                {
+                  label: 'Vendas concluídas',
+                  value: formatQty(d.salesCount),
+                  note: <Delta current={d.salesCount} previous={d.previous.salesCount} />,
+                },
+                {
+                  label: 'Ticket médio',
+                  value: formatMoney(d.averageTicketCents),
+                  note: (
+                    <Delta
+                      current={d.averageTicketCents}
+                      previous={d.previous.averageTicketCents}
+                    />
+                  ),
+                },
                 {
                   label: `Margem bruta · ${formatPct(d.marginPct)}`,
                   value: formatMoney(d.grossMarginCents),
-                  note: <Delta current={d.grossMarginCents} previous={d.previous.grossMarginCents} />,
+                  note: (
+                    <Delta current={d.grossMarginCents} previous={d.previous.grossMarginCents} />
+                  ),
                 },
               ]}
             />
@@ -59,7 +87,10 @@ export default function DashboardPage() {
               title="Faturamento por dia"
               actions={
                 <span className="text-[13px] text-ink-3">
-                  Estoque valorizado a custo: <span className="num font-semibold text-ink">{formatMoney(d.stockValueCents)}</span>
+                  Estoque valorizado a custo:{' '}
+                  <span className="num font-semibold text-ink">
+                    {formatMoney(d.stockValueCents)}
+                  </span>
                 </span>
               }
             >
@@ -70,7 +101,10 @@ export default function DashboardPage() {
               <Panel
                 title="Mais vendidos"
                 actions={
-                  <Link to="/relatorios?aba=abc" className="inline-flex items-center gap-1 text-[13px] text-ultra-600 hover:underline">
+                  <Link
+                    to="/relatorios?aba=abc"
+                    className="inline-flex items-center gap-1 text-[13px] text-ultra-600 hover:underline"
+                  >
                     Curva ABC <ArrowRight className="size-3.5" />
                   </Link>
                 }
@@ -90,7 +124,9 @@ export default function DashboardPage() {
                     }))}
                   />
                 ) : (
-                  <p className="px-4 py-10 text-center text-sm text-ink-3">Sem vendas no período.</p>
+                  <p className="px-4 py-10 text-center text-sm text-ink-3">
+                    Sem vendas no período.
+                  </p>
                 )}
               </Panel>
 
@@ -98,11 +134,18 @@ export default function DashboardPage() {
                 title={
                   <span className="flex items-center gap-2">
                     Repor agora
-                    {d.lowStockCount > 0 && <span className="num bg-sol px-1.5 text-[13px] font-bold text-ink">{d.lowStockCount}</span>}
+                    {d.lowStockCount > 0 && (
+                      <span className="num bg-sol px-1.5 text-[13px] font-bold text-ink">
+                        {d.lowStockCount}
+                      </span>
+                    )}
                   </span>
                 }
                 actions={
-                  <Link to="/relatorios?aba=reposicao" className="inline-flex items-center gap-1 text-[13px] text-ultra-600 hover:underline">
+                  <Link
+                    to="/relatorios?aba=reposicao"
+                    className="inline-flex items-center gap-1 text-[13px] text-ultra-600 hover:underline"
+                  >
                     Sugestão completa <ArrowRight className="size-3.5" />
                   </Link>
                 }
@@ -114,15 +157,29 @@ export default function DashboardPage() {
                 ) : (
                   <ul className="divide-y divide-line">
                     {(reorder.data?.data ?? []).slice(0, 6).map((r) => (
-                      <li key={r.productId} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-5 px-4 py-2.5">
+                      <li
+                        key={r.productId}
+                        className="grid grid-cols-[1fr_auto_auto] items-center gap-x-5 px-4 py-2.5"
+                      >
                         <div className="min-w-0">
-                          <Link to={`/produtos/${r.productId}`} className="block truncate text-sm font-medium hover:underline">
+                          <Link
+                            to={`/produtos/${r.productId}`}
+                            className="block truncate text-sm font-medium hover:underline"
+                          >
                             {r.name}
                           </Link>
-                          <span className="text-[12.5px] text-ink-3">{r.supplier ?? 'Sem fornecedor'}</span>
+                          <span className="text-[12.5px] text-ink-3">
+                            {r.supplier ?? 'Sem fornecedor'}
+                          </span>
                         </div>
                         <div className="num text-right text-[13px]">
-                          <span className={r.stockQty === 0 ? 'font-semibold text-verm' : 'font-semibold'}>{formatQty(r.stockQty)}</span>
+                          <span
+                            className={
+                              r.stockQty === 0 ? 'font-semibold text-verm' : 'font-semibold'
+                            }
+                          >
+                            {formatQty(r.stockQty)}
+                          </span>
                           <span className="text-ink-3"> / mín. {formatQty(r.minStock)}</span>
                         </div>
                         <div className="num w-24 text-right text-sm">

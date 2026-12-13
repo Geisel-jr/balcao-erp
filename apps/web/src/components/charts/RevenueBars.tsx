@@ -11,11 +11,23 @@ interface Row {
 }
 
 /** Faturamento por dia: uma série, uma cor, ponta das barras com 4px. */
-export function RevenueBars({ data, label = (d: string) => shortDay(d), height = 280 }: { data: Row[]; label?: (key: string) => string; height?: number }) {
+export function RevenueBars({
+  data,
+  label = (d: string) => shortDay(d),
+  height = 280,
+}: {
+  data: Row[];
+  label?: (key: string) => string;
+  height?: number;
+}) {
   return (
     <div style={{ height }} className="px-2 pt-4 pb-1">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 4, right: 16, bottom: 0, left: 0 }} barCategoryGap={data.length > 45 ? 1 : 3}>
+        <BarChart
+          data={data}
+          margin={{ top: 4, right: 16, bottom: 0, left: 0 }}
+          barCategoryGap={data.length > 45 ? 1 : 3}
+        >
           <CartesianGrid stroke="var(--color-line)" vertical={false} />
           <XAxis
             dataKey="date"
@@ -31,7 +43,14 @@ export function RevenueBars({ data, label = (d: string) => shortDay(d), height =
             axisLine={false}
             tickLine={false}
             width={44}
-            label={{ value: 'R$', position: 'insideTopLeft', offset: 0, dy: -4, fill: 'var(--color-ink-3)', fontSize: 12 }}
+            label={{
+              value: 'R$',
+              position: 'insideTopLeft',
+              offset: 0,
+              dy: -4,
+              fill: 'var(--color-ink-3)',
+              fontSize: 12,
+            }}
           />
           <Tooltip
             cursor={{ fill: 'var(--color-ultra-50)' }}
@@ -44,13 +63,22 @@ export function RevenueBars({ data, label = (d: string) => shortDay(d), height =
                   rows={[
                     ['Faturamento', formatMoney(r.revenueCents)],
                     ['Vendas', formatQty(r.salesCount)],
-                    ['Ticket médio', r.salesCount ? formatMoney(Math.round(r.revenueCents / r.salesCount)) : '—'],
+                    [
+                      'Ticket médio',
+                      r.salesCount ? formatMoney(Math.round(r.revenueCents / r.salesCount)) : '—',
+                    ],
                   ]}
                 />
               );
             }}
           />
-          <Bar dataKey="revenueCents" fill="var(--color-ultra-600)" radius={[4, 4, 0, 0]} isAnimationActive={false} activeBar={{ fill: 'var(--color-ultra)' }} />
+          <Bar
+            dataKey="revenueCents"
+            fill="var(--color-ultra-600)"
+            radius={[4, 4, 0, 0]}
+            isAnimationActive={false}
+            activeBar={{ fill: 'var(--color-ultra)' }}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

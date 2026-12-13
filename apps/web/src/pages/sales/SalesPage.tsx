@@ -13,7 +13,14 @@ import { EmptyState, ErrorState } from '../../components/ui/States';
 import { SkeletonRows, Table, Td, Th, THead, Tr } from '../../components/ui/Table';
 import { useDebounced } from '../../hooks/useDebounced';
 import { api, qs } from '../../lib/api';
-import { PAYMENT_LABELS, dayEndIso, dayStartIso, formatDateTime, formatMoney, formatQty } from '../../lib/format';
+import {
+  PAYMENT_LABELS,
+  dayEndIso,
+  dayStartIso,
+  formatDateTime,
+  formatMoney,
+  formatQty,
+} from '../../lib/format';
 import type { Paged, SaleSummary } from '../../lib/types';
 
 export default function SalesPage() {
@@ -38,14 +45,17 @@ export default function SalesPage() {
   };
   const sales = useQuery({
     queryKey: ['sales', params],
-    queryFn: () => api<Paged<SaleSummary> & { summary: { completedTotalCents: number } }>(`/sales${qs(params)}`),
+    queryFn: () =>
+      api<Paged<SaleSummary> & { summary: { completedTotalCents: number } }>(`/sales${qs(params)}`),
     placeholderData: (prev) => prev,
   });
 
-  const reset = <T,>(fn: (v: T) => void) => (v: T) => {
-    fn(v);
-    setPage(1);
-  };
+  const reset =
+    <T,>(fn: (v: T) => void) =>
+    (v: T) => {
+      fn(v);
+      setPage(1);
+    };
 
   return (
     <>
@@ -67,12 +77,22 @@ export default function SalesPage() {
         }
       >
         <DateRangeControl value={range} onChange={reset(setRange)} />
-        <Select aria-label="Situação" value={status} onChange={(e) => reset(setStatus)(e.target.value)} className="w-auto">
+        <Select
+          aria-label="Situação"
+          value={status}
+          onChange={(e) => reset(setStatus)(e.target.value)}
+          className="w-auto"
+        >
           <option value="">Todas</option>
           <option value="COMPLETED">Concluídas</option>
           <option value="CANCELED">Canceladas</option>
         </Select>
-        <Select aria-label="Pagamento" value={payment} onChange={(e) => reset(setPayment)(e.target.value)} className="w-auto">
+        <Select
+          aria-label="Pagamento"
+          value={payment}
+          onChange={(e) => reset(setPayment)(e.target.value)}
+          className="w-auto"
+        >
           <option value="">Qualquer pagamento</option>
           {Object.entries(PAYMENT_LABELS).map(([v, l]) => (
             <option key={v} value={v}>
@@ -116,19 +136,36 @@ export default function SalesPage() {
                     sales.data.data.map((s) => (
                       <Tr key={s.id} interactive onClick={() => navigate(`/vendas/${s.id}`)}>
                         <Td>
-                          <Link to={`/vendas/${s.id}`} onClick={(e) => e.stopPropagation()} className="num font-semibold hover:underline">
+                          <Link
+                            to={`/vendas/${s.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="num font-semibold hover:underline"
+                          >
                             #{s.number}
                           </Link>
                         </Td>
                         <Td className="num text-ink-2">{formatDateTime(s.createdAt)}</Td>
                         {all && <Td className="text-ink-2">{s.user.name}</Td>}
-                        <Td className="text-ink-2">{s.customerName ?? <span className="text-ink-3">—</span>}</Td>
+                        <Td className="text-ink-2">
+                          {s.customerName ?? <span className="text-ink-3">—</span>}
+                        </Td>
                         <Td align="right">{formatQty(s.itemCount)}</Td>
                         <Td className="text-ink-2">{PAYMENT_LABELS[s.paymentMethod]}</Td>
-                        <Td align="right" className={s.status === 'CANCELED' ? 'text-ink-3 line-through' : 'font-semibold'}>
+                        <Td
+                          align="right"
+                          className={
+                            s.status === 'CANCELED' ? 'text-ink-3 line-through' : 'font-semibold'
+                          }
+                        >
                           {formatMoney(s.totalCents)}
                         </Td>
-                        <Td>{s.status === 'CANCELED' ? <Badge tone="verm">Cancelada</Badge> : <Badge tone="mata">Concluída</Badge>}</Td>
+                        <Td>
+                          {s.status === 'CANCELED' ? (
+                            <Badge tone="verm">Cancelada</Badge>
+                          ) : (
+                            <Badge tone="mata">Concluída</Badge>
+                          )}
+                        </Td>
                       </Tr>
                     ))
                   )}

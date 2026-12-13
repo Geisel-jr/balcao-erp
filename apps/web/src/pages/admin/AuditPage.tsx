@@ -43,10 +43,18 @@ const ENTITIES: Record<string, string> = {
 
 function entityLink(e: AuditEntry) {
   if (!e.entityId) return null;
-  const to = { sale: `/vendas/${e.entityId}`, purchase: `/entradas/${e.entityId}`, product: `/produtos/${e.entityId}` }[e.entity];
+  const to = {
+    sale: `/vendas/${e.entityId}`,
+    purchase: `/entradas/${e.entityId}`,
+    product: `/produtos/${e.entityId}`,
+  }[e.entity];
   const data = e.data as Record<string, unknown> | null;
   const text =
-    e.entity === 'sale' && data?.number ? `Venda #${String(data.number)}` : e.entity === 'purchase' && data?.number ? `Entrada #${String(data.number)}` : ENTITIES[e.entity] ?? e.entity;
+    e.entity === 'sale' && data?.number
+      ? `Venda #${String(data.number)}`
+      : e.entity === 'purchase' && data?.number
+        ? `Entrada #${String(data.number)}`
+        : (ENTITIES[e.entity] ?? e.entity);
   return to ? (
     <Link to={to} className="text-ultra-600 hover:underline">
       {text}
@@ -75,14 +83,41 @@ export default function AuditPage() {
   const [entity, setEntity] = useState('');
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<string | null>(null);
-  const params = { entity, from: dayStartIso(range.from), to: dayEndIso(range.to), page, pageSize: 30 };
-  const list = useQuery({ queryKey: ['audit', params], queryFn: () => api<Paged<AuditEntry>>(`/audit${qs(params)}`), placeholderData: (p) => p });
+  const params = {
+    entity,
+    from: dayStartIso(range.from),
+    to: dayEndIso(range.to),
+    page,
+    pageSize: 30,
+  };
+  const list = useQuery({
+    queryKey: ['audit', params],
+    queryFn: () => api<Paged<AuditEntry>>(`/audit${qs(params)}`),
+    placeholderData: (p) => p,
+  });
 
   return (
     <>
-      <PageHeader title="Auditoria" description="Quem fez o quê, quando e de onde. Somente leitura.">
-        <DateRangeControl value={range} onChange={(r) => { setRange(r); setPage(1); }} />
-        <Select aria-label="Área" value={entity} onChange={(e) => { setEntity(e.target.value); setPage(1); }} className="w-auto">
+      <PageHeader
+        title="Auditoria"
+        description="Quem fez o quê, quando e de onde. Somente leitura."
+      >
+        <DateRangeControl
+          value={range}
+          onChange={(r) => {
+            setRange(r);
+            setPage(1);
+          }}
+        />
+        <Select
+          aria-label="Área"
+          value={entity}
+          onChange={(e) => {
+            setEntity(e.target.value);
+            setPage(1);
+          }}
+          className="w-auto"
+        >
           <option value="">Todas as áreas</option>
           {Object.entries(ENTITIES).map(([k, v]) => (
             <option key={k} value={k}>
@@ -105,7 +140,9 @@ export default function AuditPage() {
                     <Th>Ação</Th>
                     <Th>Registro</Th>
                     <Th>IP</Th>
-                    <Th><span className="sr-only">Detalhes</span></Th>
+                    <Th>
+                      <span className="sr-only">Detalhes</span>
+                    </Th>
                   </tr>
                 </THead>
                 <tbody className={list.isPlaceholderData ? 'opacity-60' : undefined}>
@@ -115,7 +152,9 @@ export default function AuditPage() {
                     list.data.data.map((e) => (
                       <Fragment key={e.id}>
                         <Tr>
-                          <Td className="num whitespace-nowrap text-ink-2">{formatDateTime(e.createdAt)}</Td>
+                          <Td className="num whitespace-nowrap text-ink-2">
+                            {formatDateTime(e.createdAt)}
+                          </Td>
                           <Td className="font-medium">{e.user?.name ?? 'Sistema'}</Td>
                           <Td>{ACTIONS[e.action] ?? e.action}</Td>
                           <Td>{entityLink(e)}</Td>
@@ -127,7 +166,10 @@ export default function AuditPage() {
                               onClick={() => setOpen(open === e.id ? null : e.id)}
                               className="inline-flex items-center gap-1 text-[13px] text-ultra-600 hover:underline"
                             >
-                              Detalhes <ChevronDown className={`size-3.5 transition-transform ${open === e.id ? 'rotate-180' : ''}`} />
+                              Detalhes{' '}
+                              <ChevronDown
+                                className={`size-3.5 transition-transform ${open === e.id ? 'rotate-180' : ''}`}
+                              />
                             </button>
                           </Td>
                         </Tr>
@@ -143,7 +185,9 @@ export default function AuditPage() {
                   )}
                 </tbody>
               </Table>
-              {list.data?.data.length === 0 && <EmptyState icon={FileClock} title="Nenhum registro no período" />}
+              {list.data?.data.length === 0 && (
+                <EmptyState icon={FileClock} title="Nenhum registro no período" />
+              )}
               <Pagination meta={list.data?.meta} onPage={setPage} noun="registros" />
             </>
           )}

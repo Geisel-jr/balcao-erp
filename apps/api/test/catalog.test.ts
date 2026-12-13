@@ -18,8 +18,12 @@ beforeEach(async () => {
   seller = (await loginAs(app, 'SELLER')).cookie;
 });
 
-const req = (cookie: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
-  app.inject({ method, url, payload, headers: { cookie } });
+const req = (
+  cookie: string,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  url: string,
+  payload?: object,
+) => app.inject({ method, url, payload, headers: { cookie } });
 
 async function category(name = 'Mercearia') {
   return (await req(stockist, 'POST', '/api/categories', { name })).json();
@@ -43,7 +47,9 @@ describe('categorias', () => {
     await product({ categoryId: cat.id });
     const res = await req(seller, 'GET', '/api/categories');
     expect(res.statusCode).toBe(200);
-    expect(res.json().data).toEqual([expect.objectContaining({ name: 'Bebidas', productCount: 1 })]);
+    expect(res.json().data).toEqual([
+      expect.objectContaining({ name: 'Bebidas', productCount: 1 }),
+    ]);
   });
 
   it('nome duplicado → 409', async () => {
@@ -72,22 +78,34 @@ describe('categorias', () => {
 
 describe('fornecedores', () => {
   it('normaliza e valida o CNPJ', async () => {
-    const ok = await req(stockist, 'POST', '/api/suppliers', { name: 'Distribuidora Sol', document: '11.222.333/0001-81' });
+    const ok = await req(stockist, 'POST', '/api/suppliers', {
+      name: 'Distribuidora Sol',
+      document: '11.222.333/0001-81',
+    });
     expect(ok.statusCode).toBe(201);
     expect(ok.json().document).toBe('11222333000181');
-    const bad = await req(stockist, 'POST', '/api/suppliers', { name: 'X', document: '11.222.333/0001-82' });
+    const bad = await req(stockist, 'POST', '/api/suppliers', {
+      name: 'X',
+      document: '11.222.333/0001-82',
+    });
     expect(bad.statusCode).toBe(400);
   });
 
   it('CNPJ duplicado → 409', async () => {
     await req(stockist, 'POST', '/api/suppliers', { name: 'Alfa', document: '11222333000181' });
-    const res = await req(stockist, 'POST', '/api/suppliers', { name: 'Beta', document: '11.222.333/0001-81' });
+    const res = await req(stockist, 'POST', '/api/suppliers', {
+      name: 'Beta',
+      document: '11.222.333/0001-81',
+    });
     expect(res.statusCode).toBe(409);
   });
 
   it('edita e desativa', async () => {
     const s = (await req(stockist, 'POST', '/api/suppliers', { name: 'Alfa' })).json();
-    const res = await req(stockist, 'PUT', `/api/suppliers/${s.id}`, { name: 'Alfa Ltda', active: false });
+    const res = await req(stockist, 'PUT', `/api/suppliers/${s.id}`, {
+      name: 'Alfa Ltda',
+      active: false,
+    });
     expect(res.json()).toMatchObject({ name: 'Alfa Ltda', active: false });
   });
 });
@@ -96,13 +114,21 @@ describe('produtos', () => {
   it('estoquista cadastra produto (201) com SKU normalizado', async () => {
     const res = await product({ sku: ' arz-5kg ' });
     expect(res.statusCode).toBe(201);
-    expect(res.json()).toMatchObject({ sku: 'ARZ-5KG', stockQty: 0, costCents: 0, priceCents: 2899 });
+    expect(res.json()).toMatchObject({
+      sku: 'ARZ-5KG',
+      stockQty: 0,
+      costCents: 0,
+      priceCents: 2899,
+    });
   });
 
   it('vendedor não cadastra (403)', async () => {
     const cat = await category();
     const res = await req(seller, 'POST', '/api/products', {
-      sku: 'X', name: 'Xxx', categoryId: cat.id, priceCents: 100,
+      sku: 'X',
+      name: 'Xxx',
+      categoryId: cat.id,
+      priceCents: 100,
     });
     expect(res.statusCode).toBe(403);
   });
@@ -121,7 +147,9 @@ describe('produtos', () => {
   it('não aceita saldo nem custo pelo cadastro', async () => {
     const created = (await product()).json();
     const res = await req(stockist, 'PUT', `/api/products/${created.id}`, {
-      ...created, stockQty: 999, costCents: 1,
+      ...created,
+      stockQty: 999,
+      costCents: 1,
     });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ stockQty: 0, costCents: 0 });
@@ -129,7 +157,12 @@ describe('produtos', () => {
 
   it('busca por nome, SKU ou código de barras sem diferenciar maiúsculas', async () => {
     const cat = await category();
-    await product({ categoryId: cat.id, sku: 'CAF-500', name: 'Café Torrado 500g', barcode: '7891234567895' });
+    await product({
+      categoryId: cat.id,
+      sku: 'CAF-500',
+      name: 'Café Torrado 500g',
+      barcode: '7891234567895',
+    });
     await product({ categoryId: cat.id, sku: 'ACU-1KG', name: 'Açúcar Refinado 1kg' });
     const byName = await req(seller, 'GET', '/api/products?search=café');
     expect(byName.json().data.map((p: { sku: string }) => p.sku)).toEqual(['CAF-500']);

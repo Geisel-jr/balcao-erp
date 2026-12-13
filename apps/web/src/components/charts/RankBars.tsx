@@ -19,7 +19,9 @@ export function RankBars({ rows, ranked = true }: { rows: RankRow[]; ranked?: bo
       {rows.map((r, i) => (
         <li key={r.key} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 px-4 py-2.5">
           {ranked ? (
-            <span className="num condensed w-6 text-[22px] leading-none font-bold text-ink-3">{i + 1}</span>
+            <span className="num condensed w-6 text-[22px] leading-none font-bold text-ink-3">
+              {i + 1}
+            </span>
           ) : (
             <span className="w-0" />
           )}

@@ -19,7 +19,13 @@ const PRESETS: { label: string; days: number }[] = [
 ];
 
 /** Período: atalhos + datas exatas. Datas são dias do calendário da loja. */
-export function DateRangeControl({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
+export function DateRangeControl({
+  value,
+  onChange,
+}: {
+  value: Range;
+  onChange: (r: Range) => void;
+}) {
   const active = PRESETS.find((p) => {
     const r = lastDays(p.days);
     return r.from === value.from && r.to === value.to;
@@ -42,9 +48,23 @@ export function DateRangeControl({ value, onChange }: { value: Range; onChange: 
         ))}
       </div>
       <div className="flex items-center gap-1.5">
-        <Input type="date" aria-label="De" value={value.from} max={value.to} onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })} className="num w-38" />
+        <Input
+          type="date"
+          aria-label="De"
+          value={value.from}
+          max={value.to}
+          onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })}
+          className="num w-38"
+        />
         <span className="text-ink-3">até</span>
-        <Input type="date" aria-label="Até" value={value.to} min={value.from} onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })} className="num w-38" />
+        <Input
+          type="date"
+          aria-label="Até"
+          value={value.to}
+          min={value.from}
+          onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })}
+          className="num w-38"
+        />
       </div>
     </div>
   );

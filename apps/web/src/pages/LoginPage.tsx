@@ -22,10 +22,21 @@ function StaircaseArt() {
   return (
     <svg viewBox="0 0 400 300" className="h-auto w-full" aria-hidden>
       {steps.map((h, i) => (
-        <rect key={i} x={i * 40} y={300 - h * 20} width={38} height={h * 20} fill={i % 2 ? 'rgb(255 255 255 / 0.14)' : 'rgb(255 255 255 / 0.22)'} />
+        <rect
+          key={i}
+          x={i * 40}
+          y={300 - h * 20}
+          width={38}
+          height={h * 20}
+          fill={i % 2 ? 'rgb(255 255 255 / 0.14)' : 'rgb(255 255 255 / 0.22)'}
+        />
       ))}
       <path
-        d={steps.reduce((d, h, i) => `${d}${i === 0 ? 'M' : 'L'}${i * 40} ${300 - h * 20} L${i * 40 + 40} ${300 - h * 20} `, '')}
+        d={steps.reduce(
+          (d, h, i) =>
+            `${d}${i === 0 ? 'M' : 'L'}${i * 40} ${300 - h * 20} L${i * 40 + 40} ${300 - h * 20} `,
+          '',
+        )}
         fill="none"
         stroke="#fff"
         strokeWidth={3}
@@ -46,7 +57,9 @@ export default function LoginPage() {
 
   const destination = (allowed: (k: Parameters<typeof can>[0]) => boolean) => {
     const next = params.get('next');
-    return next?.startsWith('/') && !next.startsWith('//') && canVisit(next, allowed) ? next : homeFor(allowed);
+    return next?.startsWith('/') && !next.startsWith('//') && canVisit(next, allowed)
+      ? next
+      : homeFor(allowed);
   };
 
   if (user) return <Navigate to={destination(can)} replace />;
@@ -58,7 +71,10 @@ export default function LoginPage() {
     try {
       const u = await login(email, password);
       const set = new Set(u.permissions);
-      navigate(destination((k) => set.has(k)), { replace: true });
+      navigate(
+        destination((k) => set.has(k)),
+        { replace: true },
+      );
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -75,7 +91,8 @@ export default function LoginPage() {
             Cada unidade que sai do balcão tem motivo, autor e saldo.
           </p>
           <p className="mt-6 max-w-md text-lg text-rail-ink">
-            Estoque, caixa e relatórios para o comércio do bairro, com o histórico de movimentações que não se apaga.
+            Estoque, caixa e relatórios para o comércio do bairro, com o histórico de movimentações
+            que não se apaga.
           </p>
         </div>
         <div className="-mx-12 -mb-12 mt-10 max-w-[560px]">
@@ -90,7 +107,15 @@ export default function LoginPage() {
           <p className="mt-1 text-sm text-ink-3">Use seu e-mail de acesso à loja.</p>
 
           <form onSubmit={submit} className="mt-8 flex flex-col gap-4" noValidate>
-            <TextField label="E-mail" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+            <TextField
+              label="E-mail"
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoFocus
+            />
             <TextField
               label="Senha"
               type="password"
@@ -104,7 +129,13 @@ export default function LoginPage() {
                 {error}
               </p>
             )}
-            <Button type="submit" variant="primary" size="lg" loading={busy} className="mt-2 w-full">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={busy}
+              className="mt-2 w-full"
+            >
               Entrar
             </Button>
           </form>
@@ -112,7 +143,9 @@ export default function LoginPage() {
           <div className="mt-10 border-t border-line pt-6">
             <h2 className="text-sm font-semibold">Contas de demonstração</h2>
             <p className="mt-1 text-[13px] text-ink-3">
-              Dados fictícios de um mercadinho. Senha <code className="num bg-paper px-1 font-semibold text-ink">{DEMO_PASSWORD}</code> para todas.
+              Dados fictícios de um mercadinho. Senha{' '}
+              <code className="num bg-paper px-1 font-semibold text-ink">{DEMO_PASSWORD}</code> para
+              todas.
             </p>
             <ul className="mt-3 divide-y divide-line border-y border-line">
               {DEMO.map((d) => (
@@ -130,7 +163,10 @@ export default function LoginPage() {
                       <span className="block text-sm font-semibold">{d.role}</span>
                       <span className="block truncate text-[13px] text-ink-3">{d.note}</span>
                     </span>
-                    <ArrowRight className="size-4 text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-ultra-600" aria-hidden />
+                    <ArrowRight
+                      className="size-4 text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-ultra-600"
+                      aria-hidden
+                    />
                   </button>
                 </li>
               ))}

@@ -43,7 +43,12 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: 'Cadastros',
     items: [
       { to: '/categorias', label: 'Categorias', icon: Tags, any: ['products:read'] },
-      { to: '/fornecedores', label: 'Fornecedores', icon: Truck, any: ['products:read', 'purchases:read'] },
+      {
+        to: '/fornecedores',
+        label: 'Fornecedores',
+        icon: Truck,
+        any: ['products:read', 'purchases:read'],
+      },
     ],
   },
   {

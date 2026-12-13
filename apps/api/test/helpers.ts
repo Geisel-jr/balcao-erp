@@ -89,6 +89,9 @@ export async function makeProduct(
 }
 
 export async function ledgerSum(productId: string) {
-  const agg = await prisma.stockMovement.aggregate({ where: { productId }, _sum: { quantity: true } });
+  const agg = await prisma.stockMovement.aggregate({
+    where: { productId },
+    _sum: { quantity: true },
+  });
   return agg._sum.quantity ?? 0;
 }

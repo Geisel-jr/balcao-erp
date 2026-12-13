@@ -38,11 +38,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const user = me.data ?? null;
   const permissions = useMemo(() => new Set(user?.permissions ?? []), [user]);
-  const can = useCallback((...keys: PermissionKey[]) => keys.some((k) => permissions.has(k)), [permissions]);
+  const can = useCallback(
+    (...keys: PermissionKey[]) => keys.some((k) => permissions.has(k)),
+    [permissions],
+  );
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const { user: u } = await api<{ user: SessionUser }>('/auth/login', { method: 'POST', json: { email, password } });
+      const { user: u } = await api<{ user: SessionUser }>('/auth/login', {
+        method: 'POST',
+        json: { email, password },
+      });
       qc.setQueryData(ME, u);
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' });
       return u;
@@ -57,7 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [qc]);
 
   return (
-    <AuthContext.Provider value={{ user, loading: me.isPending, can, login, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, loading: me.isPending, can, login, logout }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 

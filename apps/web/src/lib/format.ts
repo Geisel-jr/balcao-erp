@@ -2,8 +2,16 @@ export const STORE_TZ = 'America/Sao_Paulo';
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const integer = new Intl.NumberFormat('pt-BR');
-const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-const dateFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: STORE_TZ, day: '2-digit', month: '2-digit', year: 'numeric' });
+const percent = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 1,
+});
+const dateFmt = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: STORE_TZ,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
 const dateTimeFmt = new Intl.DateTimeFormat('pt-BR', {
   timeZone: STORE_TZ,
   day: '2-digit',
@@ -12,14 +20,19 @@ const dateTimeFmt = new Intl.DateTimeFormat('pt-BR', {
   hour: '2-digit',
   minute: '2-digit',
 });
-const timeFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: STORE_TZ, hour: '2-digit', minute: '2-digit' });
+const timeFmt = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: STORE_TZ,
+  hour: '2-digit',
+  minute: '2-digit',
+});
 const isoFmt = new Intl.DateTimeFormat('en-CA', { timeZone: STORE_TZ });
 
 export const formatMoney = (cents: number) => money.format(cents / 100);
 export const formatQty = (n: number) => integer.format(n);
-export const formatPct = (ratio: number) => `${percent.format(ratio * 100)} %`;
+export const formatPct = (ratio: number) => `${percent.format(ratio * 100)}\u00a0%`;
 export const formatDate = (d: string | Date) => dateFmt.format(new Date(d));
-export const formatDateTime = (d: string | Date) => dateTimeFmt.format(new Date(d)).replace(',', '');
+export const formatDateTime = (d: string | Date) =>
+  dateTimeFmt.format(new Date(d)).replace(',', '');
 export const formatTime = (d: string | Date) => timeFmt.format(new Date(d));
 
 /** YYYY-MM-DD no calendário da loja. */
@@ -62,4 +75,5 @@ export const PAYMENT_LABELS: Record<string, string> = {
   CASH: 'Dinheiro',
 };
 
-export const plural = (n: number, one: string, many: string) => `${formatQty(n)} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many: string) =>
+  `${formatQty(n)} ${n === 1 ? one : many}`;

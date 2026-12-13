@@ -2,7 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { toast } from 'sonner';
 import { TooltipBox } from '../../components/charts/ChartTooltip';
 import { RankBars } from '../../components/charts/RankBars';
@@ -61,13 +70,26 @@ export default function ReportsPage() {
 
   return (
     <>
-      <PageHeader title="Relatórios" description="Números derivados do livro-razão e das vendas concluídas">
+      <PageHeader
+        title="Relatórios"
+        description="Números derivados do livro-razão e das vendas concluídas"
+      >
         <div className="w-full border-b border-line">
-          <Tabs label="Relatórios" tabs={TABS} value={tab} onChange={(k) => setParams({ aba: k }, { replace: true })} />
+          <Tabs
+            label="Relatórios"
+            tabs={TABS}
+            value={tab}
+            onChange={(k) => setParams({ aba: k }, { replace: true })}
+          />
         </div>
         {usesRange && <DateRangeControl value={range} onChange={setRange} />}
         {tab === 'vendas' && (
-          <Select aria-label="Agrupar por" value={groupBy} onChange={(e) => setGroupBy(e.target.value as 'day' | 'month')} className="w-auto">
+          <Select
+            aria-label="Agrupar por"
+            value={groupBy}
+            onChange={(e) => setGroupBy(e.target.value as 'day' | 'month')}
+            className="w-auto"
+          >
             <option value="day">Por dia</option>
             <option value="month">Por mês</option>
           </Select>
@@ -87,23 +109,57 @@ export default function ReportsPage() {
 
 function SalesTab({ range, groupBy }: { range: Range; groupBy: 'day' | 'month' }) {
   const q = { ...range, groupBy };
-  const r = useQuery({ queryKey: ['reports', 'sales', q], queryFn: () => api<SalesReport>(`/reports/sales${qs(q)}`), placeholderData: (p) => p });
+  const r = useQuery({
+    queryKey: ['reports', 'sales', q],
+    queryFn: () => api<SalesReport>(`/reports/sales${qs(q)}`),
+    placeholderData: (p) => p,
+  });
   if (r.isError) return <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
   if (!r.data) return <Skeleton className="h-96" />;
   const t = r.data.totals;
-  const label = (p: string) => (groupBy === 'month' ? `${MONTHS[Number(p.slice(5, 7)) - 1]}/${p.slice(2, 4)}` : shortDay(p));
+  const label = (p: string) =>
+    groupBy === 'month' ? `${MONTHS[Number(p.slice(5, 7)) - 1]}/${p.slice(2, 4)}` : shortDay(p);
   return (
     <>
       <LedgerStrip
         items={[
-          { label: 'Faturamento', value: formatMoney(t.revenueCents), note: `${formatQty(t.salesCount)} vendas` },
-          { label: 'Custo das mercadorias', value: formatMoney(t.costCents), note: `Descontos: ${formatMoney(t.discountCents)}` },
-          { label: 'Margem bruta', value: formatMoney(t.marginCents), note: t.revenueCents ? formatPct(t.marginCents / t.revenueCents) : '—' },
-          { label: 'Cancelamentos', value: formatQty(t.canceledCount), note: t.salesCount ? `${formatPct(t.canceledCount / (t.salesCount + t.canceledCount))} das vendas` : undefined, tone: t.canceledCount ? 'verm' : undefined },
+          {
+            label: 'Faturamento',
+            value: formatMoney(t.revenueCents),
+            note: `${formatQty(t.salesCount)} vendas`,
+          },
+          {
+            label: 'Custo das mercadorias',
+            value: formatMoney(t.costCents),
+            note: `Descontos: ${formatMoney(t.discountCents)}`,
+          },
+          {
+            label: 'Margem bruta',
+            value: formatMoney(t.marginCents),
+            note: t.revenueCents ? formatPct(t.marginCents / t.revenueCents) : '—',
+          },
+          {
+            label: 'Cancelamentos',
+            value: formatQty(t.canceledCount),
+            note: t.salesCount
+              ? `${formatPct(t.canceledCount / (t.salesCount + t.canceledCount))} das vendas`
+              : undefined,
+            tone: t.canceledCount ? 'verm' : undefined,
+          },
         ]}
       />
-      <Panel title="Faturamento" actions={<CsvButton path={`/reports/sales${qs({ ...q, format: 'csv' })}`} />}>
-        <RevenueBars data={r.data.data.map((d) => ({ date: d.period, revenueCents: d.revenueCents, salesCount: d.salesCount }))} label={label} />
+      <Panel
+        title="Faturamento"
+        actions={<CsvButton path={`/reports/sales${qs({ ...q, format: 'csv' })}`} />}
+      >
+        <RevenueBars
+          data={r.data.data.map((d) => ({
+            date: d.period,
+            revenueCents: d.revenueCents,
+            salesCount: d.salesCount,
+          }))}
+          label={label}
+        />
       </Panel>
       <Panel title="Detalhamento">
         <Table>
@@ -124,12 +180,22 @@ function SalesTab({ range, groupBy }: { range: Range; groupBy: 'day' | 'month' }
               <Tr key={d.period}>
                 <Td className="num font-medium">{label(d.period)}</Td>
                 <Td align="right">{formatQty(d.salesCount)}</Td>
-                <Td align="right" className={d.canceledCount ? 'text-verm' : 'text-ink-3'}>{formatQty(d.canceledCount)}</Td>
-                <Td align="right" className="font-semibold">{formatMoney(d.revenueCents)}</Td>
-                <Td align="right" className="text-ink-2">{formatMoney(d.discountCents)}</Td>
-                <Td align="right" className="text-ink-2">{formatMoney(d.costCents)}</Td>
+                <Td align="right" className={d.canceledCount ? 'text-verm' : 'text-ink-3'}>
+                  {formatQty(d.canceledCount)}
+                </Td>
+                <Td align="right" className="font-semibold">
+                  {formatMoney(d.revenueCents)}
+                </Td>
+                <Td align="right" className="text-ink-2">
+                  {formatMoney(d.discountCents)}
+                </Td>
+                <Td align="right" className="text-ink-2">
+                  {formatMoney(d.costCents)}
+                </Td>
                 <Td align="right">{formatMoney(d.marginCents)}</Td>
-                <Td align="right" className="text-ink-2">{formatMoney(d.averageTicketCents)}</Td>
+                <Td align="right" className="text-ink-2">
+                  {formatMoney(d.averageTicketCents)}
+                </Td>
               </Tr>
             ))}
           </tbody>
@@ -147,10 +213,19 @@ const CLASS_TEXT = {
 };
 
 function AbcTab({ range }: { range: Range }) {
-  const r = useQuery({ queryKey: ['reports', 'abc', range], queryFn: () => api<AbcReport>(`/reports/abc${qs(range)}`), placeholderData: (p) => p });
+  const r = useQuery({
+    queryKey: ['reports', 'abc', range],
+    queryFn: () => api<AbcReport>(`/reports/abc${qs(range)}`),
+    placeholderData: (p) => p,
+  });
   if (r.isError) return <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
   if (!r.data) return <Skeleton className="h-96" />;
-  const curve = r.data.data.map((d, i) => ({ rank: i + 1, pct: d.cumulativeShare * 100, name: d.name, cls: d.class }));
+  const curve = r.data.data.map((d, i) => ({
+    rank: i + 1,
+    pct: d.cumulativeShare * 100,
+    name: d.name,
+    cls: d.class,
+  }));
   const firstB = curve.find((c) => c.cls !== 'A')?.rank;
   const firstC = curve.find((c) => c.cls === 'C')?.rank;
   return (
@@ -160,7 +235,11 @@ function AbcTab({ range }: { range: Range }) {
           const s = r.data.summary[k];
           return (
             <div key={k} className="flex gap-4 bg-plane px-5 py-4">
-              <span className={`condensed grid size-12 shrink-0 place-items-center text-2xl font-bold ${k === 'A' ? 'bg-ink text-sol' : k === 'B' ? 'bg-ultra-600 text-white' : 'bg-paper text-ink-2'}`}>{k}</span>
+              <span
+                className={`condensed grid size-12 shrink-0 place-items-center text-2xl font-bold ${k === 'A' ? 'bg-ink text-sol' : k === 'B' ? 'bg-ultra-600 text-white' : 'bg-paper text-ink-2'}`}
+              >
+                {k}
+              </span>
               <div className="min-w-0">
                 <p className="num text-[15px] font-semibold">
                   {formatQty(s.products)} produtos · {formatPct(s.share)} do faturamento
@@ -171,27 +250,90 @@ function AbcTab({ range }: { range: Range }) {
           );
         })}
       </div>
-      <Panel title="Faturamento acumulado por produto" actions={<CsvButton path={`/reports/abc${qs({ ...range, format: 'csv' })}`} />}>
+      <Panel
+        title="Faturamento acumulado por produto"
+        actions={<CsvButton path={`/reports/abc${qs({ ...range, format: 'csv' })}`} />}
+      >
         <div className="h-72 px-2 pt-4 pb-1">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={curve} margin={{ top: 8, right: 24, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="var(--color-line)" vertical={false} />
-              <XAxis dataKey="rank" tick={{ fill: 'var(--color-ink-3)', fontSize: 12 }} axisLine={{ stroke: 'var(--color-line-strong)' }} tickLine={false} />
-              <YAxis domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 95, 100]} tickFormatter={(v: number) => `${v}%`} tick={{ fill: 'var(--color-ink-3)', fontSize: 12 }} axisLine={false} tickLine={false} width={48} />
-              {firstB && <ReferenceLine x={firstB} stroke="var(--color-ink)" strokeDasharray="4 3" label={{ value: 'B', position: 'insideTopLeft', fill: 'var(--color-ink)', fontSize: 13, fontWeight: 700 }} />}
-              {firstC && <ReferenceLine x={firstC} stroke="var(--color-ink)" strokeDasharray="4 3" label={{ value: 'C', position: 'insideTopLeft', fill: 'var(--color-ink)', fontSize: 13, fontWeight: 700 }} />}
+              <XAxis
+                dataKey="rank"
+                tick={{ fill: 'var(--color-ink-3)', fontSize: 12 }}
+                axisLine={{ stroke: 'var(--color-line-strong)' }}
+                tickLine={false}
+              />
+              <YAxis
+                domain={[0, 100]}
+                ticks={[0, 20, 40, 60, 80, 95, 100]}
+                tickFormatter={(v: number) => `${v}%`}
+                tick={{ fill: 'var(--color-ink-3)', fontSize: 12 }}
+                axisLine={false}
+                tickLine={false}
+                width={48}
+              />
+              {firstB && (
+                <ReferenceLine
+                  x={firstB}
+                  stroke="var(--color-ink)"
+                  strokeDasharray="4 3"
+                  label={{
+                    value: 'B',
+                    position: 'insideTopLeft',
+                    fill: 'var(--color-ink)',
+                    fontSize: 13,
+                    fontWeight: 700,
+                  }}
+                />
+              )}
+              {firstC && (
+                <ReferenceLine
+                  x={firstC}
+                  stroke="var(--color-ink)"
+                  strokeDasharray="4 3"
+                  label={{
+                    value: 'C',
+                    position: 'insideTopLeft',
+                    fill: 'var(--color-ink)',
+                    fontSize: 13,
+                    fontWeight: 700,
+                  }}
+                />
+              )}
               <Tooltip
                 cursor={{ stroke: 'var(--color-ink-3)', strokeDasharray: '3 3' }}
                 content={({ active, payload }) => {
-                  const p = active ? (payload?.[0]?.payload as (typeof curve)[number] | undefined) : undefined;
-                  return p ? <TooltipBox title={`${p.rank}º · ${p.name}`} rows={[['Acumulado', formatPct(p.pct / 100)], ['Classe', p.cls]]} /> : null;
+                  const p = active
+                    ? (payload?.[0]?.payload as (typeof curve)[number] | undefined)
+                    : undefined;
+                  return p ? (
+                    <TooltipBox
+                      title={`${p.rank}º · ${p.name}`}
+                      rows={[
+                        ['Acumulado', formatPct(p.pct / 100)],
+                        ['Classe', p.cls],
+                      ]}
+                    />
+                  ) : null;
                 }}
               />
-              <Area type="linear" dataKey="pct" stroke="var(--color-ultra-600)" strokeWidth={2} fill="var(--color-ultra-600)" fillOpacity={0.12} isAnimationActive={false} />
+              <Area
+                type="linear"
+                dataKey="pct"
+                stroke="var(--color-ultra-600)"
+                strokeWidth={2}
+                fill="var(--color-ultra-600)"
+                fillOpacity={0.12}
+                isAnimationActive={false}
+              />
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <p className="px-4 pb-3 text-[12.5px] text-ink-3">Produtos ordenados do maior para o menor faturamento. Os tracejados marcam onde começam as classes B e C.</p>
+        <p className="px-4 pb-3 text-[12.5px] text-ink-3">
+          Produtos ordenados do maior para o menor faturamento. Os tracejados marcam onde começam as
+          classes B e C.
+        </p>
       </Panel>
       <Panel title="Produtos">
         <Table>
@@ -222,9 +364,15 @@ function AbcTab({ range }: { range: Range }) {
                 </Td>
                 <Td className="text-ink-2">{d.category}</Td>
                 <Td align="right">{formatQty(d.quantity)}</Td>
-                <Td align="right" className="font-semibold">{formatMoney(d.revenueCents)}</Td>
-                <Td align="right" className="text-ink-2">{formatPct(d.share)}</Td>
-                <Td align="right" className="text-ink-2">{formatPct(d.cumulativeShare)}</Td>
+                <Td align="right" className="font-semibold">
+                  {formatMoney(d.revenueCents)}
+                </Td>
+                <Td align="right" className="text-ink-2">
+                  {formatPct(d.share)}
+                </Td>
+                <Td align="right" className="text-ink-2">
+                  {formatPct(d.cumulativeShare)}
+                </Td>
               </Tr>
             ))}
           </tbody>
@@ -235,23 +383,40 @@ function AbcTab({ range }: { range: Range }) {
 }
 
 function ReorderTab() {
-  const r = useQuery({ queryKey: ['reports', 'reorder'], queryFn: () => api<ReorderReport>('/reports/reorder') });
+  const r = useQuery({
+    queryKey: ['reports', 'reorder'],
+    queryFn: () => api<ReorderReport>('/reports/reorder'),
+  });
   if (r.isError) return <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
   if (!r.data) return <Skeleton className="h-96" />;
   return (
     <>
       <LedgerStrip
         items={[
-          { label: 'Produtos para repor', value: formatQty(r.data.totals.products), tone: r.data.totals.products ? 'sol' : undefined },
-          { label: 'Zerados', value: formatQty(r.data.data.filter((d) => d.stockQty === 0).length), tone: 'verm' },
-          { label: 'Investimento estimado', value: formatMoney(r.data.totals.estimatedCostCents), note: 'Pelo custo médio atual' },
+          {
+            label: 'Produtos para repor',
+            value: formatQty(r.data.totals.products),
+            tone: r.data.totals.products ? 'sol' : undefined,
+          },
+          {
+            label: 'Zerados',
+            value: formatQty(r.data.data.filter((d) => d.stockQty === 0).length),
+            tone: 'verm',
+          },
+          {
+            label: 'Investimento estimado',
+            value: formatMoney(r.data.totals.estimatedCostCents),
+            note: 'Pelo custo médio atual',
+          },
         ]}
       />
       <Panel
         title="Sugestão de compra"
         actions={
           <>
-            <span className="hidden text-[13px] text-ink-3 md:inline">Cobre 30 dias de venda, nunca menos que 2× o mínimo</span>
+            <span className="hidden text-[13px] text-ink-3 md:inline">
+              Cobre 30 dias de venda, nunca menos que 2× o mínimo
+            </span>
             <CsvButton path="/reports/reorder?format=csv" />
           </>
         }
@@ -279,26 +444,52 @@ function ReorderTab() {
                   <div className="num text-[12.5px] text-ink-3">{d.sku}</div>
                 </Td>
                 <Td className="text-ink-2">{d.supplier ?? '—'}</Td>
-                <Td align="right" className={d.stockQty === 0 ? 'font-semibold text-verm' : 'font-semibold'}>{formatQty(d.stockQty)}</Td>
-                <Td align="right" className="text-ink-2">{formatQty(d.minStock)}</Td>
-                <Td align="right" className="text-ink-2">{formatQty(d.sold30d)}</Td>
-                <Td align="right" className="text-ink-2">{d.stockQty === 0 ? <span className="text-verm">acabou</span> : d.daysOfCover === null ? '—' : `${formatQty(d.daysOfCover)} dias`}</Td>
+                <Td
+                  align="right"
+                  className={d.stockQty === 0 ? 'font-semibold text-verm' : 'font-semibold'}
+                >
+                  {formatQty(d.stockQty)}
+                </Td>
+                <Td align="right" className="text-ink-2">
+                  {formatQty(d.minStock)}
+                </Td>
+                <Td align="right" className="text-ink-2">
+                  {formatQty(d.sold30d)}
+                </Td>
+                <Td align="right" className="text-ink-2">
+                  {d.stockQty === 0 ? (
+                    <span className="text-verm">acabou</span>
+                  ) : d.daysOfCover === null ? (
+                    '—'
+                  ) : (
+                    `${formatQty(d.daysOfCover)} dias`
+                  )}
+                </Td>
                 <Td align="right">
-                  <span className="bg-sol-50 px-2 py-1 font-bold">{formatQty(d.suggestedQty)} {d.unit}</span>
+                  <span className="bg-sol-50 px-2 py-1 font-bold">
+                    {formatQty(d.suggestedQty)} {d.unit}
+                  </span>
                 </Td>
                 <Td align="right">{formatMoney(d.estimatedCostCents)}</Td>
               </Tr>
             ))}
           </tbody>
         </Table>
-        {r.data.data.length === 0 && <p className="px-4 py-10 text-center text-sm text-ink-3">Nenhum produto abaixo do mínimo.</p>}
+        {r.data.data.length === 0 && (
+          <p className="px-4 py-10 text-center text-sm text-ink-3">
+            Nenhum produto abaixo do mínimo.
+          </p>
+        )}
       </Panel>
     </>
   );
 }
 
 function ValuationTab() {
-  const r = useQuery({ queryKey: ['reports', 'valuation'], queryFn: () => api<ValuationReport>('/reports/valuation') });
+  const r = useQuery({
+    queryKey: ['reports', 'valuation'],
+    queryFn: () => api<ValuationReport>('/reports/valuation'),
+  });
   if (r.isError) return <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
   if (!r.data) return <Skeleton className="h-96" />;
   const t = r.data.totals;
@@ -306,14 +497,34 @@ function ValuationTab() {
     <>
       <LedgerStrip
         items={[
-          { label: 'Valor a custo', value: formatMoney(t.costValueCents), note: `${formatQty(t.units)} unidades` },
-          { label: 'Valor de venda', value: formatMoney(t.saleValueCents), note: `${formatQty(t.products)} produtos ativos` },
-          { label: 'Margem potencial', value: formatMoney(t.potentialMarginCents), note: t.saleValueCents ? formatPct(t.potentialMarginCents / t.saleValueCents) : '—' },
+          {
+            label: 'Valor a custo',
+            value: formatMoney(t.costValueCents),
+            note: `${formatQty(t.units)} unidades`,
+          },
+          {
+            label: 'Valor de venda',
+            value: formatMoney(t.saleValueCents),
+            note: `${formatQty(t.products)} produtos ativos`,
+          },
+          {
+            label: 'Margem potencial',
+            value: formatMoney(t.potentialMarginCents),
+            note: t.saleValueCents ? formatPct(t.potentialMarginCents / t.saleValueCents) : '—',
+          },
         ]}
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Panel title="Capital parado por categoria">
-          <RankBars ranked={false} rows={r.data.data.map((d) => ({ key: d.categoryId, label: d.name, value: d.costValueCents, display: formatMoney(d.costValueCents) }))} />
+          <RankBars
+            ranked={false}
+            rows={r.data.data.map((d) => ({
+              key: d.categoryId,
+              label: d.name,
+              value: d.costValueCents,
+              display: formatMoney(d.costValueCents),
+            }))}
+          />
         </Panel>
         <Panel title="Por categoria" actions={<CsvButton path="/reports/valuation?format=csv" />}>
           <Table>
@@ -333,9 +544,15 @@ function ValuationTab() {
                   <Td className="font-medium">{d.name}</Td>
                   <Td align="right">{formatQty(d.products)}</Td>
                   <Td align="right">{formatQty(d.units)}</Td>
-                  <Td align="right" className="font-semibold">{formatMoney(d.costValueCents)}</Td>
-                  <Td align="right" className="text-ink-2">{formatMoney(d.saleValueCents)}</Td>
-                  <Td align="right" className="text-ink-2">{formatMoney(d.potentialMarginCents)}</Td>
+                  <Td align="right" className="font-semibold">
+                    {formatMoney(d.costValueCents)}
+                  </Td>
+                  <Td align="right" className="text-ink-2">
+                    {formatMoney(d.saleValueCents)}
+                  </Td>
+                  <Td align="right" className="text-ink-2">
+                    {formatMoney(d.potentialMarginCents)}
+                  </Td>
                 </Tr>
               ))}
             </tbody>

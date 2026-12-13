@@ -6,14 +6,22 @@ import { formatQty } from '../../lib/format';
 import type { Movement, Product } from '../../lib/types';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import { SelectField, TextAreaField, TextField } from '../ui/Field';
+import { TextAreaField, TextField } from '../ui/Field';
 import { MoneyField } from '../ui/MoneyField';
 import { MovementGlyph } from '../ui/MovementGlyph';
 import { ProductPicker } from '../products/ProductPicker';
 
 type AdjustType = 'ADJUSTMENT_IN' | 'ADJUSTMENT_OUT' | 'LOSS';
 
-export function AdjustDialog({ open, onClose, product: fixed }: { open: boolean; onClose: () => void; product: Product | null }) {
+export function AdjustDialog({
+  open,
+  onClose,
+  product: fixed,
+}: {
+  open: boolean;
+  onClose: () => void;
+  product: Product | null;
+}) {
   const qc = useQueryClient();
   const [picked, setPicked] = useState<Product | null>(null);
   const product = fixed ?? picked;
@@ -41,10 +49,18 @@ export function AdjustDialog({ open, onClose, product: fixed }: { open: boolean;
     mutationFn: () =>
       api<Movement>('/stock/adjustments', {
         method: 'POST',
-        json: { productId: product!.id, type, quantity: qty, note, ...(type === 'ADJUSTMENT_IN' && cost !== null && { unitCostCents: cost }) },
+        json: {
+          productId: product!.id,
+          type,
+          quantity: qty,
+          note,
+          ...(type === 'ADJUSTMENT_IN' && cost !== null && { unitCostCents: cost }),
+        },
       }),
     onSuccess: (m) => {
-      toast.success('Movimento registrado', { description: `${m.product.name}: saldo agora ${formatQty(m.balanceAfter)}` });
+      toast.success('Movimento registrado', {
+        description: `${m.product.name}: saldo agora ${formatQty(m.balanceAfter)}`,
+      });
       void qc.invalidateQueries({ queryKey: ['products'] });
       void qc.invalidateQueries({ queryKey: ['movements'] });
       onClose();
@@ -70,23 +86,36 @@ export function AdjustDialog({ open, onClose, product: fixed }: { open: boolean;
       footer={
         <>
           <Button onClick={onClose}>Cancelar</Button>
-          <Button variant="primary" type="submit" form="adjust-form" loading={save.isPending} disabled={!product}>
+          <Button
+            variant="primary"
+            type="submit"
+            form="adjust-form"
+            loading={save.isPending}
+            disabled={!product}
+          >
             Registrar
           </Button>
         </>
       }
     >
       <form id="adjust-form" onSubmit={submit} className="flex flex-col gap-5" noValidate>
-        {!fixed && (
-          picked ? (
+        {!fixed &&
+          (picked ? (
             <div className="flex items-center justify-between gap-3 border border-line bg-wash px-3 py-2 text-sm">
-              <span className="min-w-0 truncate"><span className="num text-ink-3">{picked.sku}</span> · {picked.name}</span>
-              <button type="button" className="text-ultra-600 hover:underline" onClick={() => setPicked(null)}>Trocar</button>
+              <span className="min-w-0 truncate">
+                <span className="num text-ink-3">{picked.sku}</span> · {picked.name}
+              </span>
+              <button
+                type="button"
+                className="text-ultra-600 hover:underline"
+                onClick={() => setPicked(null)}
+              >
+                Trocar
+              </button>
             </div>
           ) : (
             <ProductPicker label="Produto" onPick={setPicked} autoFocus />
-          )
-        )}
+          ))}
         <fieldset>
           <legend className="mb-2 text-[13px] font-medium text-ink-2">Tipo de movimento</legend>
           <div className="grid grid-cols-3 border border-line-strong">
@@ -101,7 +130,14 @@ export function AdjustDialog({ open, onClose, product: fixed }: { open: boolean;
                 key={value}
                 className="flex cursor-pointer items-center justify-center gap-2 border-r border-line-strong py-2.5 text-sm last:border-r-0 has-checked:bg-ink has-checked:font-semibold has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-ultra-600"
               >
-                <input type="radio" name="adj-type" value={value} checked={type === value} onChange={() => setType(value)} className="sr-only" />
+                <input
+                  type="radio"
+                  name="adj-type"
+                  value={value}
+                  checked={type === value}
+                  onChange={() => setType(value)}
+                  className="sr-only"
+                />
                 <MovementGlyph type={value} size={10} />
                 {label}
               </label>
@@ -117,17 +153,27 @@ export function AdjustDialog({ open, onClose, product: fixed }: { open: boolean;
             required
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            error={error?.field('quantity') ?? (error?.code === 'INSUFFICIENT_STOCK' ? error.message : undefined)}
+            error={
+              error?.field('quantity') ??
+              (error?.code === 'INSUFFICIENT_STOCK' ? error.message : undefined)
+            }
             className="num"
           />
           {type === 'ADJUSTMENT_IN' ? (
-            <MoneyField label="Custo unitário" value={cost} onChange={setCost} hint="Opcional; entra no custo médio" />
+            <MoneyField
+              label="Custo unitário"
+              value={cost}
+              onChange={setCost}
+              hint="Opcional; entra no custo médio"
+            />
           ) : (
             <div className="flex flex-col justify-end pb-2 text-sm text-ink-3">
               {product && (
                 <span>
                   Saldo: <span className="num text-ink">{formatQty(product.stockQty)}</span> →{' '}
-                  <span className={`num font-semibold ${after < 0 ? 'text-verm' : 'text-ink'}`}>{formatQty(after)}</span>
+                  <span className={`num font-semibold ${after < 0 ? 'text-verm' : 'text-ink'}`}>
+                    {formatQty(after)}
+                  </span>
                 </span>
               )}
             </div>

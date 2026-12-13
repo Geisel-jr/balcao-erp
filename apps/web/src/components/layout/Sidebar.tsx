@@ -19,7 +19,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     setMarker(active ? { top: active.offsetTop, height: active.offsetHeight } : null);
   }, [location.pathname]);
 
-  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(...i.any)) })).filter((g) => g.items.length);
+  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(...i.any)) })).filter(
+    (g) => g.items.length,
+  );
 
   return (
     <div className="flex h-full flex-col bg-ultra text-white">
@@ -27,7 +29,11 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <Wordmark />
       </div>
 
-      <nav ref={navRef} aria-label="Principal" className="relative flex-1 overflow-y-auto px-3 pb-4">
+      <nav
+        ref={navRef}
+        aria-label="Principal"
+        className="relative flex-1 overflow-y-auto px-3 pb-4"
+      >
         {marker && (
           <span
             aria-hidden
@@ -47,7 +53,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     className={({ isActive }) =>
                       clsx(
                         'flex h-9 items-center gap-3 rounded-xs pr-3 pl-4 text-[14px] transition-colors duration-150',
-                        isActive ? 'bg-ultra-deep font-semibold text-white' : 'text-white/80 hover:bg-white/8 hover:text-white',
+                        isActive
+                          ? 'bg-ultra-deep font-semibold text-white'
+                          : 'text-white/80 hover:bg-white/8 hover:text-white',
                       )
                     }
                   >
@@ -63,7 +71,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       {user && (
         <div className="flex items-center gap-3 border-t border-white/12 px-4 py-3">
-          <div className="grid size-9 shrink-0 place-items-center bg-white/12 text-sm font-semibold" aria-hidden>
+          <div
+            className="grid size-9 shrink-0 place-items-center bg-white/12 text-sm font-semibold"
+            aria-hidden
+          >
             {user.name
               .split(' ')
               .map((p) => p[0])

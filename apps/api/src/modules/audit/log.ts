@@ -1,6 +1,6 @@
 import type { FastifyRequest } from 'fastify';
 import { Prisma } from '../../generated/prisma/client.js';
-import { prisma, type Tx } from '../../lib/prisma.js';
+import { type prisma, type Tx } from '../../lib/prisma.js';
 
 export interface Actor {
   id: string;

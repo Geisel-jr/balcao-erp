@@ -10,7 +10,9 @@ beforeAll(async () => {
   app = await buildApp();
   app.register(async (scope) => {
     scope.addHook('onRequest', scope.authenticate);
-    scope.get('/api/__relatorio', { preValidation: requirePermission('reports:read') }, () => ({ ok: true }));
+    scope.get('/api/__relatorio', { preValidation: requirePermission('reports:read') }, () => ({
+      ok: true,
+    }));
   });
   await app.ready();
 });
@@ -18,7 +20,12 @@ afterAll(() => app.close());
 beforeEach(resetDb);
 
 const login = (email: string, password: string, remoteAddress?: string) =>
-  app.inject({ method: 'POST', url: '/api/auth/login', payload: { email, password }, remoteAddress });
+  app.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    payload: { email, password },
+    remoteAddress,
+  });
 
 describe('login', () => {
   it('credenciais corretas definem cookie httpOnly e devolvem o usuário', async () => {
@@ -29,7 +36,11 @@ describe('login', () => {
     expect(cookie).toContain('balcao_token=');
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
-    expect(res.json().user).toMatchObject({ name: 'Ana', email: 'ana@loja.dev', role: { name: 'SELLER' } });
+    expect(res.json().user).toMatchObject({
+      name: 'Ana',
+      email: 'ana@loja.dev',
+      role: { name: 'SELLER' },
+    });
   });
 
   it('registra o último acesso', async () => {
@@ -60,7 +71,8 @@ describe('login', () => {
 
   it('a 11ª tentativa no mesmo minuto é bloqueada (429)', async () => {
     const codes: number[] = [];
-    for (let i = 0; i < 11; i++) codes.push((await login('x@loja.dev', 'errada123', '10.9.9.9')).statusCode);
+    for (let i = 0; i < 11; i++)
+      codes.push((await login('x@loja.dev', 'errada123', '10.9.9.9')).statusCode);
     expect(codes.slice(0, 10).every((c) => c === 401)).toBe(true);
     expect(codes[10]).toBe(429);
   });
@@ -74,7 +86,11 @@ describe('sessão', () => {
   });
 
   it('GET /me com token inválido → 401', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: 'balcao_token=abc' } });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/auth/me',
+      headers: { cookie: 'balcao_token=abc' },
+    });
     expect(res.statusCode).toBe(401);
   });
 
@@ -105,12 +121,16 @@ describe('sessão', () => {
     const u = await createUser('SELLER', { email: 'troca@loja.dev' });
     const cookie = authCookie(app, u.id);
     const wrong = await app.inject({
-      method: 'PUT', url: '/api/auth/password', headers: { cookie },
+      method: 'PUT',
+      url: '/api/auth/password',
+      headers: { cookie },
       payload: { currentPassword: 'errada123', newPassword: 'nova-senha-123' },
     });
     expect(wrong.statusCode).toBe(400);
     const ok = await app.inject({
-      method: 'PUT', url: '/api/auth/password', headers: { cookie },
+      method: 'PUT',
+      url: '/api/auth/password',
+      headers: { cookie },
       payload: { currentPassword: DEFAULT_PASSWORD, newPassword: 'nova-senha-123' },
     });
     expect(ok.statusCode).toBe(204);
@@ -134,13 +154,20 @@ describe('RBAC', () => {
 
   it('perfis padrão seguem a matriz do design', async () => {
     const roles = await prisma.role.findMany({ include: { permissions: true } });
-    const keys = Object.fromEntries(roles.map((r) => [r.name, r.permissions.map((p) => p.permissionKey).sort()]));
+    const keys = Object.fromEntries(
+      roles.map((r) => [r.name, r.permissions.map((p) => p.permissionKey).sort()]),
+    );
     expect(keys.ADMIN).toContain('users:manage');
     expect(keys.MANAGER).not.toContain('users:manage');
     expect(keys.MANAGER).toContain('sales:read_all');
     expect(keys.SELLER).toEqual(['products:read', 'sales:create', 'sales:read', 'stock:read']);
-    expect(keys.STOCKIST).toEqual(
-      ['products:read', 'products:write', 'purchases:create', 'purchases:read', 'stock:adjust', 'stock:read'],
-    );
+    expect(keys.STOCKIST).toEqual([
+      'products:read',
+      'products:write',
+      'purchases:create',
+      'purchases:read',
+      'stock:adjust',
+      'stock:read',
+    ]);
   });
 });

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney, formatQty, parseMoneyInput, formatDate, formatPct, toInputDate } from './format';
+import {
+  formatMoney,
+  formatQty,
+  parseMoneyInput,
+  formatDate,
+  formatPct,
+  toInputDate,
+} from './format';
 
-const nb = (s: string) => s.replace(/ /g, ' ');
+const nb = (s: string) => s.replace(/ /g, '\u00a0');
 
 describe('formatação pt-BR', () => {
   it('formata centavos como reais', () => {

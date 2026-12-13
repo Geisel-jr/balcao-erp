@@ -11,7 +11,10 @@ import type { PurchaseDetail } from '../../lib/types';
 
 export default function PurchaseDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const q = useQuery({ queryKey: ['purchases', id], queryFn: () => api<PurchaseDetail>(`/purchases/${id}`) });
+  const q = useQuery({
+    queryKey: ['purchases', id],
+    queryFn: () => api<PurchaseDetail>(`/purchases/${id}`),
+  });
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const p = q.data;
   const units = p?.items.reduce((s, i) => s + i.quantity, 0) ?? 0;
@@ -19,10 +22,19 @@ export default function PurchaseDetailPage() {
   return (
     <>
       <PageHeader
-        title={p ? <span className="num condensed text-[34px] font-bold">Entrada #{p.number}</span> : <Skeleton className="h-9 w-64" />}
+        title={
+          p ? (
+            <span className="num condensed text-[34px] font-bold">Entrada #{p.number}</span>
+          ) : (
+            <Skeleton className="h-9 w-64" />
+          )
+        }
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Link to="/entradas" className="inline-flex items-center gap-1 text-ultra-600 hover:underline">
+            <Link
+              to="/entradas"
+              className="inline-flex items-center gap-1 text-ultra-600 hover:underline"
+            >
               <ArrowLeft className="size-3.5" /> Entradas
             </Link>
             {p && (
@@ -38,9 +50,19 @@ export default function PurchaseDetailPage() {
         {p ? (
           <LedgerStrip
             items={[
-              { label: 'Fornecedor', value: <span className="text-[22px]">{p.supplier.name}</span>, note: p.supplier.document ? `CNPJ ${p.supplier.document.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')}` : undefined },
+              {
+                label: 'Fornecedor',
+                value: <span className="text-[22px]">{p.supplier.name}</span>,
+                note: p.supplier.document
+                  ? `CNPJ ${p.supplier.document.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')}`
+                  : undefined,
+              },
               { label: 'Nota fiscal', value: p.invoiceNumber ?? '—', note: p.note ?? undefined },
-              { label: 'Total da nota', value: formatMoney(p.totalCents), note: `${formatQty(p.items.length)} itens · ${formatQty(units)} unidades` },
+              {
+                label: 'Total da nota',
+                value: formatMoney(p.totalCents),
+                note: `${formatQty(p.items.length)} itens · ${formatQty(units)} unidades`,
+              },
             ]}
           />
         ) : (
@@ -69,7 +91,9 @@ export default function PurchaseDetailPage() {
                     {formatQty(i.quantity)} {i.product.unit}
                   </Td>
                   <Td align="right">{formatMoney(i.unitCostCents)}</Td>
-                  <Td align="right" className="font-semibold">{formatMoney(i.totalCents)}</Td>
+                  <Td align="right" className="font-semibold">
+                    {formatMoney(i.totalCents)}
+                  </Td>
                 </Tr>
               ))}
             </tbody>

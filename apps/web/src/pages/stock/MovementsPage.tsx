@@ -24,7 +24,13 @@ export default function MovementsPage() {
   const [page, setPage] = useState(1);
   const [adjusting, setAdjusting] = useState(false);
 
-  const params = { type, from: dayStartIso(range.from), to: dayEndIso(range.to), page, pageSize: 30 };
+  const params = {
+    type,
+    from: dayStartIso(range.from),
+    to: dayEndIso(range.to),
+    page,
+    pageSize: 30,
+  };
   const list = useQuery({
     queryKey: ['movements', 'all', params],
     queryFn: () => api<Paged<Movement>>(`/stock/movements${qs(params)}`),
@@ -35,10 +41,18 @@ export default function MovementsPage() {
     <>
       <PageHeader
         title="Movimentações"
-        description={list.data ? `${formatQty(list.data.meta.total)} movimentos no livro-razão neste filtro. Nenhum pode ser editado ou apagado.` : 'Livro-razão do estoque'}
+        description={
+          list.data
+            ? `${formatQty(list.data.meta.total)} movimentos no livro-razão neste filtro. Nenhum pode ser editado ou apagado.`
+            : 'Livro-razão do estoque'
+        }
         actions={
           can('stock:adjust') && (
-            <Button variant="primary" icon={<SlidersHorizontal className="size-4" />} onClick={() => setAdjusting(true)}>
+            <Button
+              variant="primary"
+              icon={<SlidersHorizontal className="size-4" />}
+              onClick={() => setAdjusting(true)}
+            >
               Registrar ajuste
             </Button>
           )
@@ -51,7 +65,11 @@ export default function MovementsPage() {
             setPage(1);
           }}
         />
-        <div className="flex flex-wrap border border-line-strong" role="group" aria-label="Tipo de movimento">
+        <div
+          className="flex flex-wrap border border-line-strong"
+          role="group"
+          aria-label="Tipo de movimento"
+        >
           <button
             type="button"
             aria-pressed={type === ''}
@@ -103,7 +121,11 @@ export default function MovementsPage() {
                   </tr>
                 </THead>
                 <tbody className={list.isPlaceholderData ? 'opacity-60' : undefined}>
-                  {list.isPending ? <SkeletonRows cols={9} /> : list.data.data.map((m) => <MovementRow key={m.id} m={m} showProduct />)}
+                  {list.isPending ? (
+                    <SkeletonRows cols={9} />
+                  ) : (
+                    list.data.data.map((m) => <MovementRow key={m.id} m={m} showProduct />)
+                  )}
                 </tbody>
               </Table>
               {list.data?.data.length === 0 && (

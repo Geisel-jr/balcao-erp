@@ -25,7 +25,9 @@ describe('entradas de mercadoria', () => {
   it('soma o saldo, recalcula o custo médio e grava o movimento ligado à nota', async () => {
     const p = await makeProduct({ stockQty: 10, costCents: 500 });
     const res = await createPurchase({
-      supplierId, invoiceNumber: '000123', items: [{ productId: p.id, quantity: 10, unitCostCents: 700 }],
+      supplierId,
+      invoiceNumber: '000123',
+      items: [{ productId: p.id, quantity: 10, unitCostCents: 700 }],
     });
     expect(res.statusCode).toBe(201);
     const purchase = res.json();
@@ -33,8 +35,15 @@ describe('entradas de mercadoria', () => {
     const after = await prisma.product.findUniqueOrThrow({ where: { id: p.id } });
     expect(after).toMatchObject({ stockQty: 20, costCents: 600 });
     expect(await ledgerSum(p.id)).toBe(20);
-    const movement = await prisma.stockMovement.findFirstOrThrow({ where: { purchaseId: purchase.id } });
-    expect(movement).toMatchObject({ type: 'PURCHASE', quantity: 10, balanceAfter: 20, unitCostCents: 700 });
+    const movement = await prisma.stockMovement.findFirstOrThrow({
+      where: { purchaseId: purchase.id },
+    });
+    expect(movement).toMatchObject({
+      type: 'PURCHASE',
+      quantity: 10,
+      balanceAfter: 20,
+      unitCostCents: 700,
+    });
   });
 
   it('total é a soma de quantidade × custo de todos os itens', async () => {
@@ -70,7 +79,10 @@ describe('entradas de mercadoria', () => {
   it('fornecedor inativo → 409', async () => {
     const p = await makeProduct();
     await prisma.supplier.update({ where: { id: supplierId }, data: { active: false } });
-    const res = await createPurchase({ supplierId, items: [{ productId: p.id, quantity: 1, unitCostCents: 1 }] });
+    const res = await createPurchase({
+      supplierId,
+      items: [{ productId: p.id, quantity: 1, unitCostCents: 1 }],
+    });
     expect(res.statusCode).toBe(409);
   });
 
@@ -91,21 +103,48 @@ describe('entradas de mercadoria', () => {
   it('vendedor não lança entrada (403)', async () => {
     const p = await makeProduct();
     const { cookie } = await loginAs(app, 'SELLER');
-    const res = await createPurchase({ supplierId, items: [{ productId: p.id, quantity: 1, unitCostCents: 1 }] }, cookie);
+    const res = await createPurchase(
+      { supplierId, items: [{ productId: p.id, quantity: 1, unitCostCents: 1 }] },
+      cookie,
+    );
     expect(res.statusCode).toBe(403);
   });
 
   it('lista com filtro de fornecedor e mostra o detalhe com itens', async () => {
     const p = await makeProduct({ name: 'Leite Integral 1L' });
     const other = await prisma.supplier.create({ data: { name: 'Laticínios Serra' } });
-    const created = (await createPurchase({ supplierId, items: [{ productId: p.id, quantity: 2, unitCostCents: 400 }] })).json();
-    await createPurchase({ supplierId: other.id, items: [{ productId: p.id, quantity: 1, unitCostCents: 400 }] });
+    const created = (
+      await createPurchase({
+        supplierId,
+        items: [{ productId: p.id, quantity: 2, unitCostCents: 400 }],
+      })
+    ).json();
+    await createPurchase({
+      supplierId: other.id,
+      items: [{ productId: p.id, quantity: 1, unitCostCents: 400 }],
+    });
 
-    const list = await app.inject({ method: 'GET', url: `/api/purchases?supplierId=${supplierId}`, headers: { cookie: stockist } });
+    const list = await app.inject({
+      method: 'GET',
+      url: `/api/purchases?supplierId=${supplierId}`,
+      headers: { cookie: stockist },
+    });
     expect(list.json().meta.total).toBe(1);
-    expect(list.json().data[0]).toMatchObject({ supplier: { name: 'Atacadão Central' }, itemCount: 1 });
+    expect(list.json().data[0]).toMatchObject({
+      supplier: { name: 'Atacadão Central' },
+      itemCount: 1,
+    });
 
-    const detail = await app.inject({ method: 'GET', url: `/api/purchases/${created.id}`, headers: { cookie: stockist } });
-    expect(detail.json().items[0]).toMatchObject({ quantity: 2, unitCostCents: 400, totalCents: 800, product: { name: 'Leite Integral 1L' } });
+    const detail = await app.inject({
+      method: 'GET',
+      url: `/api/purchases/${created.id}`,
+      headers: { cookie: stockist },
+    });
+    expect(detail.json().items[0]).toMatchObject({
+      quantity: 2,
+      unitCostCents: 400,
+      totalCents: 800,
+      product: { name: 'Leite Integral 1L' },
+    });
   });
 });
