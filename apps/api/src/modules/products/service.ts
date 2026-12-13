@@ -20,12 +20,18 @@ export async function listProducts(q: ListQuery) {
     categoryId: q.categoryId,
     supplierId: q.supplierId,
     ...(q.lowStock && { minStock: { gt: 0 }, stockQty: { lte: prisma.product.fields.minStock } }),
+    // Cada palavra precisa aparecer no nome, no SKU ou no código de barras, em qualquer ordem.
     ...(q.search && {
-      OR: [
-        { name: { contains: q.search, mode: 'insensitive' } },
-        { sku: { contains: q.search, mode: 'insensitive' } },
-        { barcode: { startsWith: q.search } },
-      ],
+      AND: q.search
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((term) => ({
+          OR: [
+            { name: { contains: term, mode: 'insensitive' as const } },
+            { sku: { contains: term, mode: 'insensitive' as const } },
+            { barcode: { startsWith: term } },
+          ],
+        })),
     }),
   };
   const [total, data] = await prisma.$transaction([

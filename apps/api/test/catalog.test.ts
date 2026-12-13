@@ -140,6 +140,14 @@ describe('produtos', () => {
     expect(byName.json().meta).toMatchObject({ page: 1, total: 1 });
   });
 
+  it('busca por várias palavras exige todas, em qualquer ordem', async () => {
+    const cat = await category();
+    await product({ categoryId: cat.id, sku: 'LAT-001', name: 'Leite UHT Integral 1L' });
+    await product({ categoryId: cat.id, sku: 'LAT-002', name: 'Leite UHT Desnatado 1L' });
+    const res = await req(seller, 'GET', '/api/products?search=leite%20integral');
+    expect(res.json().data.map((p: { sku: string }) => p.sku)).toEqual(['LAT-001']);
+  });
+
   it('filtro de estoque baixo compara saldo com o mínimo', async () => {
     const cat = await category();
     const low = (await product({ categoryId: cat.id, sku: 'A', minStock: 5 })).json();

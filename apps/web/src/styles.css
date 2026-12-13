@@ -1,0 +1,113 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Tinta e papel */
+  --color-ink: #15171c;
+  --color-ink-2: #3f4451;
+  --color-ink-3: #626877;
+  --color-paper: #eef0ec;
+  --color-plane: #ffffff;
+  --color-wash: #f6f7f4;
+  --color-line: #dcdfd8;
+  --color-line-strong: #b6bab1;
+
+  /* Programa de cor */
+  --color-ultra: #1f3a9e;
+  --color-ultra-deep: #172c7a;
+  --color-ultra-600: #2f5bd3;
+  --color-ultra-700: #2449b4;
+  --color-ultra-50: #ebf0fc;
+  --color-ultra-100: #d6e0f8;
+  --color-rail-ink: #c3cef2;
+  --color-sol: #f5b800;
+  --color-sol-50: #fff6d6;
+  --color-sol-ink: #6b4f00;
+  --color-verm: #c8361e;
+  --color-verm-50: #fcebe7;
+  --color-mata: #1b7a4e;
+  --color-mata-50: #e5f3ec;
+
+  /* Movimentos (validados para daltonismo, todos os pares) */
+  --color-mov-in: #2f5bd3;
+  --color-mov-sale: #c07f00;
+  --color-mov-out: #c2185b;
+
+  --radius-xs: 2px;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-paper);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    accent-color: var(--color-ultra-600);
+    caret-color: var(--color-ultra-600);
+  }
+  ::selection {
+    background: var(--color-sol);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ultra-600);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  dialog::backdrop {
+    background: rgb(21 23 28 / 0.45);
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-stretch: 88%;
+}
+
+@utility condensed {
+  font-stretch: 78%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: translateY(8px) scale(0.985);
+    opacity: 0;
+  }
+}
+@keyframes tick {
+  from {
+    transform: translateY(-6px);
+    opacity: 0.2;
+  }
+}
