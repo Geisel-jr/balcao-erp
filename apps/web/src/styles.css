@@ -49,6 +49,9 @@
     text-rendering: optimizeLegibility;
     accent-color: var(--color-ultra-600);
     caret-color: var(--color-ultra-600);
+    /* Reserva o espaço da barra de rolagem: a largura não oscila quando o conteúdo
+       cresce ou encolhe (sem isso, gráficos responsivos podem entrar em ciclo de redimensionamento). */
+    scrollbar-gutter: stable;
   }
   ::selection {
     background: var(--color-sol);

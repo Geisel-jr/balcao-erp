@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { formatDateTime, formatQty, shortDay, toInputDate } from '../../lib/format';
 import type { Movement, MovementType } from '../../lib/types';
+import { TOOLTIP_BOX } from '../charts/ChartTooltip';
 import { GlyphShape, MOVEMENT_META } from '../ui/MovementGlyph';
 
 type Group = 'in' | 'sale' | 'adjust' | 'loss';
@@ -217,7 +218,7 @@ export function StockStaircase({
                 if (!p?.m) return null;
                 const meta = MOVEMENT_META[p.m.type];
                 return (
-                  <div className="min-w-52 border border-line bg-plane px-3 py-2 text-[13px] shadow-[0_8px_24px_-8px_rgb(21_23_28/0.3)]">
+                  <div className={TOOLTIP_BOX}>
                     <div className="flex items-center gap-2 font-semibold">
                       <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden>
                         <GlyphShape type={p.m.type} size={10} />

@@ -1,6 +1,6 @@
 import { Menu, X } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router';
+import { Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Wordmark } from './Brand';
 import { Sidebar } from './Sidebar';
 
@@ -56,6 +56,8 @@ export function AppShell() {
       )}
 
       <main className="min-w-0">
+        {/* Página nova começa no topo; trocar filtros ou abas (query string) não rola a tela. */}
+        <ScrollRestoration getKey={(location) => location.pathname} />
         <Suspense fallback={<div className="p-8 text-sm text-ink-3">Carregando…</div>}>
           <Outlet />
         </Suspense>
