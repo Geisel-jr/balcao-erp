@@ -10,3 +10,6 @@ coverage/
 apps/api/src/generated/
 .vite/
 *.tsbuildinfo
+
+# Cópias de captura usadas na revisão de design (as oficiais ficam em docs/screenshots)
+apps/web/.impeccable/review/

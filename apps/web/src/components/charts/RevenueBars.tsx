@@ -10,7 +10,7 @@ interface Row {
   salesCount: number;
 }
 
-/** Faturamento por dia: uma série, uma cor, ponta das barras com 4px. */
+/** Faturamento por dia: uma série, uma cor, barras retas (sem pontas arredondadas). */
 export function RevenueBars({
   data,
   label = (d: string) => shortDay(d),
@@ -67,7 +67,7 @@ export function RevenueBars({
           <Bar
             dataKey="revenueCents"
             fill="var(--color-ultra-600)"
-            radius={[4, 4, 0, 0]}
+            radius={0}
             isAnimationActive={false}
             activeBar={{ fill: 'var(--color-ultra)' }}
           />

@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "title": "Design System: Balcão",
+  "extensions": {
+    "colorMeta": {
+      "ultra": { "role": "primary", "displayName": "Ultramar do Trilho", "canonical": "#1f3a9e", "tonalRamp": ["#0f1c4f", "#172c7a", "#1f3a9e", "#2449b4", "#2f5bd3", "#8fa6e6", "#d6e0f8", "#ebf0fc"] },
+      "ultra-deep": { "role": "primary", "displayName": "Ultramar Profundo", "canonical": "#172c7a", "tonalRamp": ["#0f1c4f", "#172c7a", "#1f3a9e", "#2449b4", "#2f5bd3", "#8fa6e6", "#d6e0f8", "#ebf0fc"] },
+      "ultra-700": { "role": "primary", "displayName": "Ultramar de Ação (hover)", "canonical": "#2449b4", "tonalRamp": ["#0f1c4f", "#172c7a", "#1f3a9e", "#2449b4", "#2f5bd3", "#8fa6e6", "#d6e0f8", "#ebf0fc"] },
+      "ultra-600": { "role": "primary", "displayName": "Ultramar de Ação", "canonical": "#2f5bd3", "tonalRamp": ["#0f1c4f", "#172c7a", "#1f3a9e", "#2449b4", "#2f5bd3", "#8fa6e6", "#d6e0f8", "#ebf0fc"] },
+      "ultra-100": { "role": "primary", "displayName": "Ultramar Lavado Forte", "canonical": "#d6e0f8", "tonalRamp": ["#0f1c4f", "#172c7a", "#1f3a9e", "#2449b4", "#2f5bd3", "#8fa6e6", "#d6e0f8", "#ebf0fc"] },
+      "ultra-50": { "role": "primary", "displayName": "Ultramar Lavado", "canonical": "#ebf0fc", "tonalRamp": ["#0f1c4f", "#172c7a", "#1f3a9e", "#2449b4", "#2f5bd3", "#8fa6e6", "#d6e0f8", "#ebf0fc"] },
+      "rail-ink": { "role": "primary", "displayName": "Tinta do Trilho", "canonical": "#c3cef2" },
+      "sol": { "role": "secondary", "displayName": "Amarelo-Sol", "canonical": "#f5b800", "tonalRamp": ["#3d2c00", "#6b4f00", "#9a7200", "#c99500", "#f5b800", "#ffd75a", "#ffeaa3", "#fff6d6"] },
+      "sol-50": { "role": "secondary", "displayName": "Sol Lavado", "canonical": "#fff6d6" },
+      "sol-ink": { "role": "secondary", "displayName": "Tinta de Sol", "canonical": "#6b4f00" },
+      "verm": { "role": "tertiary", "displayName": "Vermelhão", "canonical": "#c8361e", "tonalRamp": ["#4a130a", "#8f2412", "#a92c17", "#c8361e", "#e0634e", "#f0a090", "#f8d3cb", "#fcebe7"] },
+      "verm-50": { "role": "tertiary", "displayName": "Vermelhão Lavado", "canonical": "#fcebe7" },
+      "mata": { "role": "tertiary", "displayName": "Verde-Mata", "canonical": "#1b7a4e", "tonalRamp": ["#0a2e1d", "#124f33", "#1b7a4e", "#2a9a66", "#5bbb8d", "#9dd8bb", "#cdeedd", "#e5f3ec"] },
+      "mata-50": { "role": "tertiary", "displayName": "Verde-Mata Lavado", "canonical": "#e5f3ec" },
+      "mov-in": { "role": "tertiary", "displayName": "Movimento de Entrada", "canonical": "#2f5bd3" },
+      "mov-sale": { "role": "tertiary", "displayName": "Movimento de Venda", "canonical": "#c07f00" },
+      "mov-out": { "role": "tertiary", "displayName": "Movimento de Saída", "canonical": "#c0262d" },
+      "ink": { "role": "neutral", "displayName": "Tinta", "canonical": "#15171c", "tonalRamp": ["#15171c", "#3f4451", "#626877", "#b4bac3", "#dbdfe4", "#edf0f3", "#f6f7f9", "#ffffff"] },
+      "ink-2": { "role": "neutral", "displayName": "Tinta 2", "canonical": "#3f4451" },
+      "ink-3": { "role": "neutral", "displayName": "Tinta 3", "canonical": "#626877" },
+      "paper": { "role": "neutral", "displayName": "Papel Frio", "canonical": "#edf0f3" },
+      "plane": { "role": "neutral", "displayName": "Plano", "canonical": "#ffffff" },
+      "wash": { "role": "neutral", "displayName": "Lavado", "canonical": "#f6f7f9" },
+      "line": { "role": "neutral", "displayName": "Fio", "canonical": "#dbdfe4" },
+      "line-strong": { "role": "neutral", "displayName": "Fio Forte", "canonical": "#b4bac3" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Só a frase do login sobre o ultramar." },
+      "headline": { "displayName": "Título de página", "purpose": "Título condensado no cabeçalho de cada tela." },
+      "document-number": { "displayName": "Número do documento", "purpose": "Venda #N / Entrada #N como manchete do detalhe." },
+      "figure": { "displayName": "Figura", "purpose": "Números da LedgerStrip; o total do PDV sobe para 52px em amarelo-sol." },
+      "title": { "displayName": "Título de Panel", "purpose": "Cabeçalho de Panel, condensado 18px." },
+      "body": { "displayName": "Corpo", "purpose": "Texto corrente, células, botões." },
+      "numeric": { "displayName": "Numérico", "purpose": "Utilitário num: tabular + lining a 88% de largura." },
+      "label": { "displayName": "Rótulo", "purpose": "Rótulos de campo, legendas, dicas e erros." },
+      "table-head": { "displayName": "Cabeçalho de tabela", "purpose": "Cabeçalhos de coluna em caixa normal." }
+    },
+    "shadows": [
+      { "name": "dialog", "value": "0 24px 64px -16px rgb(21 23 28 / 0.35)", "purpose": "Diálogos central e lateral." },
+      { "name": "popover", "value": "0 16px 40px -16px rgb(21 23 28 / 0.35)", "purpose": "Listas suspensas (seletor de produto, busca do PDV)." },
+      { "name": "toast", "value": "0 12px 32px -12px rgb(21 23 28 / 0.35)", "purpose": "Avisos." },
+      { "name": "tooltip", "value": "0 8px 24px -8px rgb(21 23 28 / 0.3)", "purpose": "Dicas dos gráficos." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Curva única de todo movimento." },
+      { "name": "state-color", "value": "150ms", "purpose": "Mudanças de cor em botões, itens e linhas." },
+      { "name": "nav-marker", "value": "top 200ms ease-out-expo", "purpose": "Quadrado amarelo desliza até o item ativo." },
+      { "name": "pop-in", "value": "180ms ease-out-expo (translateY 8px, scale .985)", "purpose": "Diálogo central; linha recém-adicionada no PDV em 220ms." },
+      { "name": "slide-in", "value": "200-220ms ease-out-expo (translateX 32px)", "purpose": "Diálogo lateral e gaveta do menu." },
+      { "name": "tick", "value": "160ms ease-out-expo (translateY -6px, opacity .2)", "purpose": "Total do PDV a cada mudança do carrinho." },
+      { "name": "reduced-motion", "value": "0.01ms", "purpose": "prefers-reduced-motion zera transições e animações." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal da tela; ultramar de ação, 2px de canto.",
+      "html": "<button class=\"ds-btn-primary\">Nova entrada</button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; height:40px; padding:0 16px; border:0; border-radius:2px; background:var(--color-ultra-600, #2f5bd3); color:#fff; font-family:'Archivo Variable', system-ui, sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:background-color 150ms; } .ds-btn-primary:hover { background:var(--color-ultra-700, #2449b4); } .ds-btn-primary:active { background:var(--color-ultra-deep, #172c7a); } .ds-btn-primary:focus-visible { outline:2px solid var(--color-ultra-600, #2f5bd3); outline-offset:2px; }"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Padrão para ações de apoio; plano branco com borda.",
+      "html": "<button class=\"ds-btn-secondary\">Exportar CSV</button>",
+      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; height:40px; padding:0 16px; border:1px solid var(--color-line-strong, #b4bac3); border-radius:2px; background:var(--color-plane, #fff); color:var(--color-ink, #15171c); font-family:'Archivo Variable', system-ui, sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:background-color 150ms, border-color 150ms; } .ds-btn-secondary:hover { border-color:var(--color-ink-3, #626877); background:var(--color-wash, #f6f7f9); } .ds-btn-secondary:focus-visible { outline:2px solid var(--color-ultra-600, #2f5bd3); outline-offset:2px; }"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Rótulo de 13px acima, borda forte, foco ultramar.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Código ou EAN</span><input class=\"ds-input\" placeholder=\"7891000…\" /></label>",
+      "css": ".ds-field { display:flex; flex-direction:column; gap:6px; font-family:'Archivo Variable', system-ui, sans-serif; } .ds-field-label { font-size:13px; font-weight:500; color:var(--color-ink-2, #3f4451); } .ds-input { height:40px; padding:0 12px; border:1px solid var(--color-line-strong, #b4bac3); border-radius:2px; background:var(--color-plane, #fff); color:var(--color-ink, #15171c); font:inherit; font-size:14px; outline:none; transition:border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color:var(--color-ink-3, #626877); } .ds-input:hover { border-color:var(--color-ink-3, #626877); } .ds-input:focus { border-color:var(--color-ultra-600, #2f5bd3); box-shadow:0 0 0 2px rgb(47 91 211 / 0.25); }"
+    },
+    {
+      "name": "Trilho de navegação",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Trilho ultramarino; item ativo em ultra-deep com o quadrado amarelo de 7px.",
+      "html": "<nav class=\"ds-rail\"><p class=\"ds-rail-group\">Operação</p><a class=\"ds-rail-item is-active\" href=\"#\"><span class=\"ds-rail-mark\"></span>Painel</a><a class=\"ds-rail-item\" href=\"#\">Caixa (PDV)</a><a class=\"ds-rail-item\" href=\"#\">Vendas</a></nav>",
+      "css": ".ds-rail { width:248px; padding:8px 12px 16px; background:var(--color-ultra, #1f3a9e); color:#fff; font-family:'Archivo Variable', system-ui, sans-serif; } .ds-rail-group { margin:0; padding:0 12px 6px; font-size:12px; font-weight:600; color:var(--color-rail-ink, #c3cef2); } .ds-rail-item { position:relative; display:flex; align-items:center; height:36px; padding:0 12px 0 28px; border-radius:2px; font-size:14px; color:rgb(255 255 255 / 0.8); text-decoration:none; transition:background-color 150ms, color 150ms; } .ds-rail-item:hover { background:rgb(255 255 255 / 0.08); color:#fff; } .ds-rail-item.is-active { background:var(--color-ultra-deep, #172c7a); color:#fff; font-weight:600; } .ds-rail-mark { position:absolute; left:6px; top:50%; width:7px; height:7px; margin-top:-3.5px; background:var(--color-sol, #f5b800); } .ds-rail-item:focus-visible { outline:2px solid var(--color-sol, #f5b800); outline-offset:2px; }"
+    },
+    {
+      "name": "Atalhos de período",
+      "kind": "chip",
+      "refersTo": "selection-on",
+      "description": "Segmentos encostados divididos por fio; o ativo leva amarelo-sol.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"ds-seg-btn\">Hoje</button><button class=\"ds-seg-btn\">7 dias</button><button class=\"ds-seg-btn is-on\" aria-pressed=\"true\">30 dias</button><button class=\"ds-seg-btn\">90 dias</button></div>",
+      "css": ".ds-seg { display:inline-flex; border:1px solid var(--color-line-strong, #b4bac3); font-family:'Archivo Variable', system-ui, sans-serif; } .ds-seg-btn { height:36px; padding:0 12px; border:0; border-right:1px solid var(--color-line-strong, #b4bac3); background:var(--color-plane, #fff); color:var(--color-ink-2, #3f4451); font:inherit; font-size:13px; cursor:pointer; transition:background-color 150ms; } .ds-seg-btn:last-child { border-right:0; } .ds-seg-btn:hover { background:var(--color-wash, #f6f7f9); } .ds-seg-btn.is-on { background:var(--color-sol, #f5b800); color:var(--color-ink, #15171c); font-weight:600; } .ds-seg-btn:focus-visible { outline:2px solid var(--color-ultra-600, #2f5bd3); outline-offset:2px; position:relative; }"
+    },
+    {
+      "name": "Selo de estoque",
+      "kind": "chip",
+      "refersTo": "badge-sol",
+      "description": "Texto + quadrado, nunca só cor: zerado, baixo, normal.",
+      "html": "<span class=\"ds-badge ds-badge-verm\"><i></i>Zerado</span> <span class=\"ds-badge ds-badge-sol\"><i></i>Baixo · 3 un</span> <span class=\"ds-badge ds-badge-neutral\"><i></i>42 un</span>",
+      "css": ".ds-badge { display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 8px; border-radius:2px; font-family:'Archivo Variable', system-ui, sans-serif; font-size:12.5px; font-weight:500; } .ds-badge i { width:8px; height:8px; display:inline-block; } .ds-badge-verm { background:var(--color-verm-50, #fcebe7); color:var(--color-verm, #c8361e); box-shadow:inset 0 0 0 1px rgb(200 54 30 / 0.25); } .ds-badge-verm i { background:var(--color-verm, #c8361e); } .ds-badge-sol { background:var(--color-sol-50, #fff6d6); color:var(--color-sol-ink, #6b4f00); box-shadow:inset 0 0 0 1px rgb(245 184 0 / 0.5); } .ds-badge-sol i { background:var(--color-sol, #f5b800); } .ds-badge-neutral { background:var(--color-paper, #edf0f3); color:var(--color-ink-2, #3f4451); box-shadow:inset 0 0 0 1px var(--color-line-strong, #b4bac3); } .ds-badge-neutral i { background:var(--color-mata, #1b7a4e); }"
+    },
+    {
+      "name": "Faixa do livro (LedgerStrip)",
+      "kind": "card",
+      "refersTo": "ledger-figure",
+      "description": "Números lado a lado divididos por fios, sem cartões nem sombra.",
+      "html": "<dl class=\"ds-ledger\"><div><dt>Faturamento</dt><dd class=\"ds-fig\">R$ 26.395,80</dd><dd class=\"ds-note\"><b class=\"ds-down\">↘ −10,5 %</b> vs. período anterior</dd></div><div><dt>Vendas concluídas</dt><dd class=\"ds-fig\">837</dd><dd class=\"ds-note\"><b class=\"ds-up\">↗ +2,8 %</b> vs. período anterior</dd></div></dl>",
+      "css": ".ds-ledger { display:grid; grid-template-columns:repeat(2, 1fr); margin:0; border:1px solid var(--color-line, #dbdfe4); background:var(--color-plane, #fff); font-family:'Archivo Variable', system-ui, sans-serif; } .ds-ledger > div { display:flex; flex-direction:column; gap:4px; padding:16px 20px; border-right:1px solid var(--color-line, #dbdfe4); } .ds-ledger > div:last-child { border-right:0; } .ds-ledger dt { font-size:13px; font-weight:500; color:var(--color-ink-3, #626877); } .ds-ledger dd { margin:0; } .ds-fig { font-size:30px; line-height:1; font-weight:600; letter-spacing:-0.01em; font-stretch:78%; font-variant-numeric:tabular-nums lining-nums; color:var(--color-ink, #15171c); } .ds-note { font-size:13px; color:var(--color-ink-3, #626877); } .ds-up { color:var(--color-mata, #1b7a4e); font-variant-numeric:tabular-nums; } .ds-down { color:var(--color-verm, #c8361e); font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Glifos de movimento",
+      "kind": "custom",
+      "refersTo": "mov-in",
+      "description": "Forma = tipo, cor = direção: compra, ajuste +, estorno, venda, ajuste −, perda.",
+      "html": "<div class=\"ds-glyphs\"><span><svg width=\"14\" height=\"14\" viewBox=\"-7 -7 14 14\"><rect x=\"-6\" y=\"-6\" width=\"12\" height=\"12\" fill=\"#2f5bd3\"/></svg>Compra</span><span><svg width=\"14\" height=\"14\" viewBox=\"-7 -7 14 14\"><rect x=\"-5\" y=\"-5\" width=\"10\" height=\"10\" fill=\"#fff\" stroke=\"#2f5bd3\" stroke-width=\"2\"/></svg>Ajuste +</span><span><svg width=\"14\" height=\"14\" viewBox=\"-7 -7 14 14\"><circle r=\"5\" fill=\"#fff\" stroke=\"#2f5bd3\" stroke-width=\"2\"/></svg>Estorno</span><span><svg width=\"14\" height=\"14\" viewBox=\"-7 -7 14 14\"><circle r=\"6\" fill=\"#c07f00\"/></svg>Venda</span><span><svg width=\"14\" height=\"14\" viewBox=\"-7 -7 14 14\"><rect x=\"-5\" y=\"-5\" width=\"10\" height=\"10\" fill=\"#fff\" stroke=\"#c0262d\" stroke-width=\"2\"/><rect x=\"-6\" y=\"0\" width=\"12\" height=\"6\" fill=\"#c0262d\"/></svg>Ajuste −</span><span><svg width=\"14\" height=\"14\" viewBox=\"-7 -7 14 14\"><path d=\"M0 -6 L6 6 L-6 6 Z\" fill=\"#c0262d\"/></svg>Perda</span></div>",
+      "css": ".ds-glyphs { display:flex; flex-wrap:wrap; gap:16px; font-family:'Archivo Variable', system-ui, sans-serif; font-size:14px; color:var(--color-ink, #15171c); } .ds-glyphs span { display:inline-flex; align-items:center; gap:8px; }"
+    },
+    {
+      "name": "Total do PDV",
+      "kind": "custom",
+      "refersTo": "pos-total",
+      "description": "Bloco de tinta com o total em amarelo-sol que tica a cada mudança.",
+      "html": "<div class=\"ds-pos-total\"><div class=\"ds-pos-meta\"><span>3 itens · 5 un.</span><span>Subtotal R$ 42,90</span></div><p class=\"ds-pos-label\">Total a pagar</p><p class=\"ds-pos-value\">R$ 42,90</p></div>",
+      "css": ".ds-pos-total { padding:20px 24px; background:var(--color-ink, #15171c); color:#fff; font-family:'Archivo Variable', system-ui, sans-serif; } .ds-pos-meta { display:flex; justify-content:space-between; font-size:14px; color:rgb(255 255 255 / 0.7); font-variant-numeric:tabular-nums; } .ds-pos-label { margin:12px 0 0; font-size:13px; font-weight:500; color:rgb(255 255 255 / 0.7); } .ds-pos-value { margin:0; font-size:52px; line-height:1; font-weight:700; font-stretch:78%; font-variant-numeric:tabular-nums lining-nums; color:var(--color-sol, #f5b800); animation:ds-tick 160ms cubic-bezier(0.16, 1, 0.3, 1); } @keyframes ds-tick { from { transform:translateY(-6px); opacity:0.2; } } @media (prefers-reduced-motion: reduce) { .ds-pos-value { animation:none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Programa de Identidade do Balcão",
+    "overview": "Balcão é um programa de identidade modernista brasileiro (a tradição de Wollner, Aloísio Magalhães e da arte concreta) aplicado aos livros de uma loja de bairro. Grade estrita, uma única grotesca, cor plana e comprometida. A interface é uma ferramenta de operação: densa, legível sob pressão no caixa, e honesta sobre de onde vem cada número. O trilho ultramarino segura a navegação; o trabalho acontece em planos brancos sobre um papel frio, divididos por fios de 1px.\n\nA cor é um sistema de sinais, não decoração. O ultramarino é a estrutura e a ação; o amarelo-sol marca uma única coisa, \"o que está selecionado agora\"; o vermelhão é crítico; o verde é ganho. Os movimentos de estoque têm gramática própria de glifos (forma = tipo, cor = direção), e a assinatura do sistema é a escada de estoque: o saldo desenhado só com ângulos retos, cada degrau com a cor e o glifo do movimento que o causou.\n\nO sistema recusa o modelo padrão da categoria: painel cinza com acento azul e um cartão com sombra por métrica. Não há gradientes, vidro, cartões dentro de cartões nem cantos arredondados acima de 2px.",
+    "keyCharacteristics": [
+      "Trilho ultramarino (#1f3a9e) + papel frio + planos brancos divididos por fios de 1px.",
+      "Uma família (Archivo Variable); hierarquia pelo eixo de largura e pelo peso, não por uma segunda fonte.",
+      "Números sempre tabulares e semicondensados; números-documento como manchete.",
+      "Amarelo-sol como marca única de seleção.",
+      "Glifos de movimento: forma + cor, nunca só cor.",
+      "Movimento curto (150–220ms, ease-out-expo) e só onde informa estado."
+    ],
+    "rules": [
+      { "name": "The One Mark Rule", "body": "O amarelo-sol significa \"selecionado / agora\" e nada mais. Se algo é amarelo e não está selecionado, ativo ou marcando o mínimo, está errado.", "section": "colors" },
+      { "name": "The Shape-and-Color Rule", "body": "Nenhum estado depende só de cor: selos levam texto e quadrado, variações levam seta e sinal, movimentos levam glifo.", "section": "colors" },
+      { "name": "The One Face Rule", "body": "Hierarquia pelo eixo de largura e pelo peso. Nunca uma segunda família.", "section": "typography" },
+      { "name": "The Tabular Rule", "body": "Todo número que se compara com outro (dinheiro, quantidade, data, contagem) usa `num`; colunas numéricas alinham à direita.", "section": "typography" },
+      { "name": "The Flat Ground Rule", "body": "Painéis, faixas e tabelas nunca têm sombra. Se fica no fluxo da página, separa-se por fio; só o que flutua ganha sombra.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do dividir planos com fios de 1px (line) e manter painéis, faixas e tabelas sem sombra.",
+      "Do usar amarelo-sol só para o estado selecionado/ativo e para o mínimo de estoque; texto amarelo sobre claro só em sol-ink.",
+      "Do compor todo número com `num` (tabular, 88%) e títulos/figuras com `condensed` (78%).",
+      "Do acompanhar cada cor de estado com forma, seta, glifo ou texto.",
+      "Do desenhar séries de estoque em degraus retos e barras exatamente proporcionais, sem tampas arredondadas.",
+      "Do manter cantos em 0 ou 2px e o anel de foco de 2px ultra-600 em todo controle.",
+      "Do dar ao número do documento o maior tamanho na tela de detalhe."
+    ],
+    "donts": [
+      "Don't usar cartões com sombra por métrica, cartões dentro de cartões, gradientes ou vidro.",
+      "Don't introduzir uma segunda família tipográfica; hierarquia vem da largura e do peso.",
+      "Don't usar raios acima de 2px nem formas em pílula.",
+      "Don't trocar o trio de movimentos (mov-in / mov-sale / mov-out) por verm, mata ou outras cores; ele é validado para daltonismo como conjunto.",
+      "Don't usar preto puro; a tinta é #15171c.",
+      "Don't animar nada além de mudança de estado, o quadrado da navegação, a entrada de camadas e o total do PDV."
+    ]
+  }
+}

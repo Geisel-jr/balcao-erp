@@ -2,7 +2,7 @@
 
 [![CI](https://img.shields.io/badge/CI-GitHub_Actions-2f5bd3)](.github/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-ponta_a_ponta-1f3a9e)
-![Testes](https://img.shields.io/badge/testes-126-1b7a4e)
+![Testes](https://img.shields.io/badge/testes-138-1b7a4e)
 ![Licença](https://img.shields.io/badge/licença-MIT-15171c)
 
 Sistema de estoque e vendas para o pequeno comércio: cadastro de produtos, entradas de mercadoria com custo médio, caixa (PDV), relatórios gerenciais e controle de acesso por perfil.
@@ -34,7 +34,7 @@ O foco do projeto é a parte que costuma ficar frágil nesses sistemas: **o sald
 | **Produtos** | Cadastro com SKU, EAN, categoria, fornecedor, preço e estoque mínimo; custo médio e saldo calculados pelo sistema |
 | **Estoque** | Livro-razão de movimentações, ajustes e perdas com justificativa, gráfico do saldo ao longo do tempo |
 | **Entradas** | Nota de compra com vários itens e prévia do novo custo médio de cada produto antes de lançar |
-| **Relatórios** | Painel com comparação ao período anterior, vendas por dia ou mês, curva ABC, sugestão de reposição, valor do estoque; exportação CSV pronta para o Excel |
+| **Relatórios** | Painel com comparação ao período anterior e capital em estoque dia a dia, vendas por dia ou mês, curva ABC, sugestão de reposição, valor do estoque; exportação CSV pronta para o Excel |
 | **Administração** | Usuários, perfis personalizáveis numa matriz de permissões, trilha de auditoria de toda alteração |
 
 <table>
@@ -208,6 +208,7 @@ docs/
   design/                   documento de design e plano de implementação
 ```
 
+- **Proxy confiável explícito**: a API só lê `X-Forwarded-For` quando `TRUST_PROXY_HOPS` diz quantos proxies existem à frente (1 no Docker, atrás do nginx, que sobrescreve o cabeçalho). Assim o limite de tentativas e o IP da auditoria não podem ser forjados.
 - **Mesma origem**: o web chama `/api`, servido pelo proxy do Vite em desenvolvimento e pelo nginx no Docker. A sessão é um JWT em cookie `httpOnly` ([ADR-0004](docs/adr/0004-sessao-em-cookie-httponly.md)).
 - **Erros padronizados**: toda falha volta como `{ error: { code, message, details } }`; o front mapeia `details` para o campo do formulário.
 - **Relatórios em SQL**: agregações no banco, agrupando por dia no fuso da loja (`America/Sao_Paulo`).
@@ -221,8 +222,8 @@ A identidade visual parte do design modernista brasileiro (Alexandre Wollner, Al
 
 ## Testes e qualidade
 
-- **121 testes de integração da API** contra PostgreSQL real: invariantes do livro-razão, custo médio, concorrência, cancelamento, RBAC por perfil, relatórios, CSV e autenticação.
-- **Testes do web** para formatação e leitura de valores em reais.
+- **125 testes de integração da API** contra PostgreSQL real: invariantes do livro-razão, custo médio, concorrência (venda e cancelamento simultâneos), RBAC por perfil, relatórios, CSV e autenticação, incluindo tentativa de burlar o limite de login com `X-Forwarded-For` forjado.
+- **13 testes do web**: valores em reais, regra do Enter no caixa (nunca usa resultado de busca antiga) e redirecionamento seguro após o login.
 - **CI no GitHub Actions**: lint, Prettier, tipos, testes do web, build, auditoria de dependências e testes da API com um PostgreSQL de serviço.
 - **Acessibilidade**: navegação completa por teclado, foco visível, estados com texto e forma além da cor, contraste AA.
 
