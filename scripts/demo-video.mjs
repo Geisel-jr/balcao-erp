@@ -6,162 +6,30 @@
  *   npm run demo:video   grava media/balcao-demo.webm e, com ffmpeg, media/balcao-demo.mp4
  *
  * Variáveis: BASE_URL (padrão http://localhost:5173), BROWSER_CHANNEL (msedge/chrome),
- * FFMPEG (caminho do executável), HEADLESS=1 (onde o modo sem janela funciona).
- * O Playwright grava só o conteúdo da página: as legendas e o cursor são desenhados nela.
+ * FFMPEG (caminho do executável), HEADLESS=1 (onde o modo sem janela funciona),
+ * DEMO_DEBUG=1 (registra API, console e laços de atualização) e DEMO_UNTIL=<cena>
+ * (para nessa cena e descarta a gravação, sem tocar no vídeo final).
  */
-/* global window, document */
-import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import {
+  attachDebugLogging,
+  createDirector,
+  ffmpeg,
+  launchBrowser,
+  recordingContext,
+  wait,
+} from './lib/recorder.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = join(ROOT, 'media');
 const RAW = join(OUT, 'raw');
 const SIZE = { width: 1440, height: 900 };
-const channel = process.env.BROWSER_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome');
 
-// ───────────────────────── Camada de legenda e cursor ─────────────────────────
-const OVERLAY = () => {
-  const install = () => {
-    if (document.getElementById('__demo-cursor')) return;
-    const style = document.createElement('style');
-    style.textContent = `
-      #__demo-cursor{position:fixed;left:0;top:0;width:22px;height:22px;z-index:2147483647;pointer-events:none;
-        transform:translate(-100px,-100px);transition:transform 40ms linear}
-      #__demo-cursor svg{filter:drop-shadow(0 2px 3px rgb(0 0 0/.35))}
-      #__demo-ring{position:fixed;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;z-index:2147483646;
-        pointer-events:none;border:3px solid #f5b800;opacity:0;transform:scale(.4)}
-      #__demo-ring.on{animation:__ring .45s cubic-bezier(.16,1,.3,1)}
-      @keyframes __ring{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.4)}}
-      #__demo-caption{position:fixed;left:272px;bottom:28px;z-index:2147483645;pointer-events:none;display:flex;gap:14px;
-        align-items:flex-start;max-width:760px;background:#15171c;color:#fff;padding:16px 22px 16px 18px;
-        font-family:'Archivo Variable',system-ui,sans-serif;box-shadow:0 18px 40px -16px rgb(0 0 0/.55);
-        opacity:0;transform:translateY(10px);transition:opacity .25s,transform .35s cubic-bezier(.16,1,.3,1)}
-      #__demo-caption.on{opacity:1;transform:none}
-      #__demo-caption i{flex:none;width:14px;height:14px;margin-top:7px;background:#f5b800}
-      #__demo-caption b{display:block;font-size:24px;line-height:1.15;font-weight:700;font-stretch:78%;letter-spacing:-.01em}
-      #__demo-caption span{display:block;margin-top:4px;font-size:15px;line-height:1.4;color:#c3cef2}`;
-    document.head.appendChild(style);
-    const cursor = document.createElement('div');
-    cursor.id = '__demo-cursor';
-    cursor.innerHTML =
-      '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 2l7 19 2.6-7.4L20 11z" fill="#15171c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-    const ring = document.createElement('div');
-    ring.id = '__demo-ring';
-    const caption = document.createElement('div');
-    caption.id = '__demo-caption';
-    caption.innerHTML = '<i></i><div><b></b><span></span></div>';
-    document.body.append(cursor, ring, caption);
-    const last = window.__demoLast ?? { x: -100, y: -100 };
-    cursor.style.transform = `translate(${last.x}px,${last.y}px)`;
-    window.addEventListener(
-      'mousemove',
-      (e) => {
-        window.__demoLast = { x: e.clientX, y: e.clientY };
-        cursor.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
-      },
-      true,
-    );
-    window.addEventListener(
-      'mousedown',
-      (e) => {
-        ring.style.left = `${e.clientX}px`;
-        ring.style.top = `${e.clientY}px`;
-        ring.classList.remove('on');
-        void ring.offsetWidth;
-        ring.classList.add('on');
-      },
-      true,
-    );
-    window.__caption = (title, sub) => {
-      if (!title) return caption.classList.remove('on');
-      caption.querySelector('b').textContent = title;
-      caption.querySelector('span').textContent = sub ?? '';
-      caption.classList.add('on');
-    };
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
-  else install();
-};
-
-// ───────────────────────────────── Ajudantes ──────────────────────────────────
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let page;
-let pointer = { x: SIZE.width / 2, y: SIZE.height / 2 };
-
-async function caption(title, sub) {
-  if (process.env.DEMO_DEBUG) {
-    const stacks = await page.evaluate(() => window.__loopStacks?.splice(0) ?? []);
-    for (const s of stacks) console.log(`pilha do laço:\n${s}`);
-    if (stacks.length) {
-      const sizes = await page.evaluate(() => (window.__roLog ?? []).slice(-24));
-      console.log(`medições recentes do ResizeObserver:\n${sizes.join('\n')}`);
-    }
-    console.log(`cena: ${title}`);
-  }
-  if (process.env.DEMO_UNTIL && title.startsWith(process.env.DEMO_UNTIL))
-    throw new Error('DEMO_UNTIL');
-  await page.evaluate(([t, s]) => window.__caption?.(t, s), [title, sub]);
-}
-
-async function moveTo(x, y, steps = 28) {
-  await page.mouse.move(x, y, { steps });
-  pointer = { x, y };
-}
-
-async function point(locator) {
-  await locator.scrollIntoViewIfNeeded();
-  const box = await locator.boundingBox();
-  if (!box) throw new Error(`Elemento sem posição: ${locator}`);
-  await moveTo(box.x + box.width / 2, box.y + box.height / 2);
-  return box;
-}
-
-async function click(locator, pauseAfter = 450) {
-  await point(locator);
-  await wait(180);
-  await page.mouse.click(pointer.x, pointer.y);
-  await wait(pauseAfter);
-}
-
-async function type(locator, text, delay = 70) {
-  await click(locator, 150);
-  await locator.pressSequentially(text, { delay });
-}
-
-async function scroll(dy, steps = 8) {
-  for (let i = 0; i < steps; i++) {
-    await page.mouse.wheel(0, dy / steps);
-    await wait(45);
-  }
-  await wait(350);
-}
-
-async function nav(label) {
-  await click(
-    page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: label }),
-    900,
-  );
-}
-
-async function login(role) {
-  await click(page.getByRole('button', { name: new RegExp(role) }), 300);
-  await click(page.getByRole('button', { name: 'Entrar', exact: true }), 1200);
-}
-
-async function logout() {
-  await click(page.getByRole('button', { name: 'Sair' }), 1000);
-}
-
-async function sweep(locator, from = 0.05, to = 0.95, y = 0.55, steps = 60) {
-  const box = await point(locator);
-  await moveTo(box.x + box.width * from, box.y + box.height * y, 20);
-  await moveTo(box.x + box.width * to, box.y + box.height * y, steps);
-}
+let caption, moveTo, point, click, type, scroll, nav, login, logout, sweep;
 
 // ───────────────────────────────── Roteiro ────────────────────────────────────
 async function run() {
@@ -410,54 +278,11 @@ if (!health?.ok) {
   process.exit(1);
 }
 
-const browser = await chromium.launch({ channel, headless: Boolean(process.env.HEADLESS) });
-const context = await browser.newContext({
-  viewport: SIZE,
-  recordVideo: { dir: RAW, size: SIZE },
-  locale: 'pt-BR',
-  timezoneId: 'America/Sao_Paulo',
-  acceptDownloads: true,
-});
-await context.addInitScript(OVERLAY);
-if (process.env.DEMO_DEBUG) {
-  // Guarda a pilha de chamadas quando o React acusa laço de atualização.
-  await context.addInitScript(() => {
-    const original = console.error;
-    console.error = (...args) => {
-      if (String(args[0]).includes('Maximum update depth')) {
-        window.__loopStacks = [...(window.__loopStacks ?? []), new Error().stack];
-      }
-      original(...args);
-    };
-    // Registra as medições entregues pelo ResizeObserver (elemento, largura × altura).
-    const NativeRO = window.ResizeObserver;
-    window.ResizeObserver = class extends NativeRO {
-      constructor(callback) {
-        super((entries, observer) => {
-          for (const e of entries) {
-            const el = e.target;
-            const label = `${el.tagName.toLowerCase()}.${String(el.className).split(' ').slice(0, 2).join('.')}`;
-            const log = (window.__roLog ??= []);
-            log.push(
-              `${performance.now().toFixed(0)}ms ${label} ${e.contentRect.width.toFixed(1)}×${e.contentRect.height.toFixed(1)}`,
-            );
-            if (log.length > 400) log.splice(0, 200);
-          }
-          callback(entries, observer);
-        });
-      }
-    };
-  });
-}
+const browser = await launchBrowser();
+const context = await recordingContext(browser, { viewport: SIZE, dir: RAW, layout: 'desktop' });
 page = await context.newPage();
-if (process.env.DEMO_DEBUG) {
-  page.on(
-    'response',
-    (r) => r.url().includes('/api/') && console.log('api', r.status(), r.url().replace(BASE, '')),
-  );
-  page.on('console', (m) => m.type() === 'error' && console.log('console', m.text()));
-  page.on('pageerror', (e) => console.log('pageerror', e.message));
-}
+attachDebugLogging(page, BASE);
+({ caption, moveTo, point, click, type, scroll, nav, login, logout, sweep } = createDirector(page));
 
 try {
   await run();
@@ -479,41 +304,19 @@ try {
   await rm(RAW, { recursive: true, force: true });
   console.log(`✓ ${webm}`);
 
-  const localLinks = join(
-    process.env.LOCALAPPDATA ?? '',
-    'Microsoft',
-    'WinGet',
-    'Links',
-    'ffmpeg.exe',
-  );
-  const ffmpeg = process.env.FFMPEG ?? (existsSync(localLinks) ? localLinks : 'ffmpeg');
   const mp4 = join(OUT, 'balcao-demo.mp4');
-  const result = spawnSync(
-    ffmpeg,
-    [
-      '-y',
-      '-loglevel',
-      'error',
-      '-i',
-      webm,
-      '-c:v',
-      'libx264',
-      '-preset',
-      'slow',
-      '-crf',
-      '20',
-      '-pix_fmt',
-      'yuv420p',
-      '-movflags',
-      '+faststart',
-      '-an',
-      mp4,
-    ],
-    { stdio: 'inherit' },
-  );
-  if (result.status === 0) console.log(`✓ ${mp4}`);
-  else
-    console.log(
-      'ffmpeg não encontrado ou falhou: o vídeo ficou só em WebM. Defina FFMPEG com o caminho do executável.',
-    );
+  const args = [
+    '-i',
+    webm,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'slow',
+    '-crf',
+    '20',
+    '-pix_fmt',
+    'yuv420p',
+  ];
+  if (ffmpeg([...args, '-movflags', '+faststart', '-an', mp4])) console.log(`✓ ${mp4}`);
+  else console.log('ffmpeg não encontrado ou falhou: o vídeo ficou só em WebM. Defina FFMPEG.');
 }
