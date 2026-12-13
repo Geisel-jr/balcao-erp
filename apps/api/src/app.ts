@@ -11,6 +11,8 @@ import {
 import { z } from 'zod';
 import { loadConfig } from './config.js';
 import { registerErrorHandling } from './lib/error-handler.js';
+import { authPlugin } from './modules/auth/plugin.js';
+import { authRoutes } from './modules/auth/routes.js';
 
 z.config(z.locales.pt());
 
@@ -45,7 +47,10 @@ export async function buildApp(opts: BuildAppOptions = {}) {
     await app.register(swaggerUi, { routePrefix: '/api/docs' });
   }
 
+  await app.register(authPlugin);
+
   app.get('/api/health', { schema: { hide: true } }, () => ({ status: 'ok' }));
+  await app.register(authRoutes, { prefix: '/api/auth' });
 
   return app;
 }
