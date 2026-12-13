@@ -98,6 +98,8 @@ A documentação interativa da API (OpenAPI) fica em **http://localhost:3333/api
 | `npm run typecheck` | Checagem de tipos dos dois apps |
 | `npm run build` | Build de produção |
 | `npm run screenshots` | Regera as imagens deste README a partir do app rodando |
+| `npm run db:demo` | **Apaga** o banco de desenvolvimento e recria os dados de demonstração do zero |
+| `npm run demo:video` | Grava um vídeo guiado de todo o sistema (legendas e cursor incluídos) em `media/`, em WebM e, com `ffmpeg` instalado, em MP4 |
 
 ## Modelagem de dados
 

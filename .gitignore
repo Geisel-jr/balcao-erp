@@ -16,3 +16,6 @@ apps/web/.impeccable/review/
 
 # Configuração local do Claude Code (servidores de preview)
 .claude/
+
+# Vídeos gerados por npm run demo:video (grandes demais para o repositório)
+media/

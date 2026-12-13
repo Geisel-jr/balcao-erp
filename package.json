@@ -22,7 +22,9 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
     "build": "npm run build --workspaces",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "db:demo": "npm run db:demo -w apps/api",
+    "demo:video": "node scripts/demo-video.mjs"
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,

@@ -7,6 +7,7 @@
  *
  *   npm run db:seed            popula se o banco estiver vazio
  *   npm run db:seed -- --force popula mesmo assim (use em banco recém-migrado)
+ *   npm run db:demo            APAGA todos os dados e recria a demonstração do zero
  */
 import { prisma } from '../src/lib/prisma.js';
 import { audit, type Actor } from '../src/modules/audit/log.js';
@@ -248,7 +249,22 @@ const weekday = (day: string) => new Date(`${day}T12:00:00-03:00`).getUTCDay();
 
 // ─────────────────────────────── Execução ──────────────────────────────────────
 async function main() {
-  const force = process.argv.includes('--force');
+  const reset = process.argv.includes('--reset');
+  const force = reset || process.argv.includes('--force');
+
+  if (reset) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('--reset apaga todos os dados e não roda em produção.');
+    }
+    console.log('Apagando todos os dados para recriar a demonstração...');
+    // TRUNCATE não dispara os gatilhos de linha: o livro-razão segue imutável para UPDATE/DELETE.
+    await prisma.$executeRawUnsafe(
+      `TRUNCATE TABLE audit_logs, stock_movements, sale_items, sales, purchase_items, purchases,
+         products, suppliers, categories, users, role_permissions, roles, permissions
+       RESTART IDENTITY CASCADE`,
+    );
+  }
+
   await seedRbac(prisma);
 
   if (!force && (await prisma.product.count()) > 0) {

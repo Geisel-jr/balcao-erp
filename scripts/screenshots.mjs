@@ -15,7 +15,11 @@ await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch({ channel, headless: !process.env.HEADED });
 
 async function session(email, viewport = { width: 1440, height: 900 }) {
-  const context = await browser.newContext({ viewport, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+  const context = await browser.newContext({
+    viewport,
+    locale: 'pt-BR',
+    timezoneId: 'America/Sao_Paulo',
+  });
   const page = await context.newPage();
   await page.goto(`${BASE}/login`);
   await page.getByLabel('E-mail').fill(email);
@@ -28,7 +32,9 @@ async function session(email, viewport = { width: 1440, height: 900 }) {
 const shot = async (page, name) => {
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(400);
-  await page.screenshot({ path: new URL(`${name}.png`, OUT).pathname.replace(/^\/([A-Z]:)/, '$1') });
+  await page.screenshot({
+    path: new URL(`${name}.png`, OUT).pathname.replace(/^\/([A-Z]:)/, '$1'),
+  });
   console.log(`✓ ${name}.png`);
 };
 
@@ -76,7 +82,10 @@ await context.close();
 
 // Celular
 {
-  const { context: mobile, page: m } = await session('gerente@balcao.dev', { width: 390, height: 844 });
+  const { context: mobile, page: m } = await session('gerente@balcao.dev', {
+    width: 390,
+    height: 844,
+  });
   await m.goto(`${BASE}/painel`);
   await shot(m, '08-painel-celular');
   await mobile.close();
