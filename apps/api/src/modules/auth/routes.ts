@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { loadConfig } from '../../config.js';
 import { AppError, badRequest } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
+import { audit } from '../audit/log.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { AUTH_COOKIE, SESSION_SECONDS, loadAuthUser, type AuthUser } from './plugin.js';
 
@@ -41,6 +42,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!user || !ok || !user.active) throw new AppError(401, 'UNAUTHENTICATED', INVALID_LOGIN);
 
       await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+      await audit(prisma, { id: user.id, ip: req.ip }, 'auth.login', 'user', user.id);
       const authUser = (await loadAuthUser(user.id))!;
       const token = await reply.jwtSign({ sub: user.id });
 
