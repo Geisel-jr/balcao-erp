@@ -13,3 +13,6 @@ apps/api/src/generated/
 
 # Cópias de captura usadas na revisão de design (as oficiais ficam em docs/screenshots)
 apps/web/.impeccable/review/
+
+# Configuração local do Claude Code (servidores de preview)
+.claude/
