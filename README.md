@@ -1,6 +1,6 @@
 # Balcão · Mini-ERP de estoque e vendas
 
-[![CI](https://img.shields.io/badge/CI-GitHub_Actions-2f5bd3)](.github/workflows/ci.yml)
+[![CI](https://github.com/Geisel-jr/balcao-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/Geisel-jr/balcao-erp/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-ponta_a_ponta-1f3a9e)
 ![Testes](https://img.shields.io/badge/testes-138-1b7a4e)
 ![Licença](https://img.shields.io/badge/licença-MIT-15171c)
