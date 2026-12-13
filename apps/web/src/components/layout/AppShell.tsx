@@ -1,4 +1,5 @@
 import { Menu, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Wordmark } from './Brand';
@@ -19,7 +20,11 @@ export function AppShell() {
         <Wordmark />
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            // Avisos pendentes cobririam o rodapé do menu (onde fica o Sair).
+            toast.dismiss();
+            setOpen(true);
+          }}
           className="grid size-10 place-items-center"
           aria-label="Abrir menu"
           aria-expanded={open}
