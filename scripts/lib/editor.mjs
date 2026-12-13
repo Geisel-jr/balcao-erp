@@ -21,7 +21,15 @@ const ARCHIVO = readFileSync(
 /** Motor que roda dentro da página (serializado com toString). */
 function engine(timeline, speedLabel, speed) {
   const $ = (sel) => document.querySelector(sel);
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Relógio virtual: cada espera mira um instante absoluto. Se o navegador atrasar um
+  // timer (máquina ocupada, timers de baixa resolução no Windows), as próximas esperas
+  // encurtam e o vídeo mantém a mesma duração.
+  let clock = performance.now();
+  const sleep = (ms) => {
+    clock = Math.max(clock + ms, performance.now() - 250);
+    const wait = clock - performance.now();
+    return wait > 0 ? new Promise((r) => setTimeout(r, wait)) : Promise.resolve();
+  };
   // Só a digitação acelera; as pausas de leitura ficam no tempo real.
   const typing = (ms) => sleep(ms / speed);
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -31,6 +39,10 @@ function engine(timeline, speedLabel, speed) {
   const term = $('#term-body');
   let line = 0;
   let col = 0;
+  // Linha do tempo para a trilha sonora: cada tecla e evento com o horário do relógio.
+  const events = [{ type: 'boot', t: Date.now() }];
+  window.__events = events;
+  const log = (type, extra) => events.push({ type, t: Date.now(), ...extra });
 
   const status = () => {
     $('#pos').textContent = `Ln ${line}, Col ${col + 1}`;
@@ -40,12 +52,14 @@ function engine(timeline, speedLabel, speed) {
   function setCaption(c) {
     const box = $('#caption');
     if (!c) return box.classList.remove('on');
+    if (box.querySelector('b').textContent !== c.title) log('caption');
     box.querySelector('b').textContent = c.title;
     box.querySelector('span').textContent = c.sub ?? '';
     box.classList.add('on');
   }
 
   function open(step) {
+    log('open');
     document.querySelectorAll('.tree [data-path]').forEach((el) => {
       el.classList.toggle('active', el.dataset.path === step.path);
     });
@@ -70,6 +84,7 @@ function engine(timeline, speedLabel, speed) {
   }
 
   function newLine() {
+    if (line > 0) log('key', { key: 'enter' });
     line += 1;
     col = 0;
     const row = document.createElement('div');
@@ -103,6 +118,9 @@ function engine(timeline, speedLabel, speed) {
             if (part.length > 1 || typedOnLine === 0) continue;
           }
           typedOnLine += 1;
+          log('key', {
+            key: part === ' ' ? 'space' : /[A-Za-z0-9À-ú]/.test(part) ? 'char' : 'punct',
+          });
           status();
           await typing(rand(12, 30) + (/[({[;,.:=]/.test(part) ? 18 : 0));
         }
@@ -115,6 +133,7 @@ function engine(timeline, speedLabel, speed) {
     // O painel fica recolhido até o primeiro comando; abre e mantém a última linha à vista.
     if (!document.body.classList.contains('term-open')) {
       document.body.classList.add('term-open');
+      log('termopen');
       await sleep(520);
       code.scrollTop = code.scrollHeight;
     }
@@ -127,14 +146,17 @@ function engine(timeline, speedLabel, speed) {
     const cmd = row.querySelector('.cmd');
     for (const ch of step.command) {
       cmd.textContent += ch;
+      log('key', { key: ch === ' ' ? 'space' : 'char' });
       await typing(rand(35, 80));
     }
     await sleep(450);
     row.querySelector('.tcursor').remove();
+    log('key', { key: 'enter' });
     for (const out of step.output) {
       const o = document.createElement('div');
       o.className = `tline ${out.kind ?? ''}`;
       o.textContent = out.text;
+      log('line', { kind: out.kind ?? '', text: out.text });
       term.appendChild(o);
       term.scrollTop = term.scrollHeight;
       await typing(out.delay ?? 28);
@@ -142,7 +164,15 @@ function engine(timeline, speedLabel, speed) {
   }
 
   (async () => {
-    await sleep(500);
+    // Marcador de sincronia: tela amarela que some num instante registrado. O roteiro
+    // acha essa virada no vídeo bruto e corta o trecho logo depois, fora do vídeo final.
+    const mark = document.createElement('div');
+    mark.style.cssText = 'position:fixed;inset:0;z-index:99;background:#f5b800';
+    document.body.appendChild(mark);
+    await sleep(400);
+    mark.remove();
+    log('sync');
+    await sleep(700);
     for (const step of timeline) {
       if (step.type === 'open') open(step);
       if (step.type === 'caption') setCaption(step.caption);
@@ -150,6 +180,7 @@ function engine(timeline, speedLabel, speed) {
       if (step.type === 'pause') await sleep(step.ms);
       if (step.type === 'terminal') await terminal(step);
     }
+    log('end');
     window.__done = true;
   })();
 }

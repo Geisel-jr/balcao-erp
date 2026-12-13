@@ -11,6 +11,7 @@
  *   cd apps/api && npx vitest run --reporter=verbose > ../../media/test-output.txt
  */
 /* global window */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -18,7 +19,18 @@ import { fileURLToPath } from 'node:url';
 import { codeToTokens } from 'shiki';
 import { playCard } from './lib/cards.mjs';
 import { editorHtml } from './lib/editor.mjs';
-import { assemble, cover, launchBrowser, recordingContext } from './lib/recorder.mjs';
+import {
+  assemble,
+  cover,
+  findFfmpeg,
+  launchBrowser,
+  layout,
+  recordingContext,
+} from './lib/recorder.mjs';
+import { gainForLoudness, renderSoundtrack, writeWav } from './lib/sound.mjs';
+
+/** Loudness da trilha: um pouco abaixo dos -14 LUFS do Instagram, com folga para música. */
+const TARGET_LUFS = -16;
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = join(ROOT, 'media', 'code');
@@ -299,9 +311,76 @@ async function recordEditor(browser, format, steps) {
     polling: 250,
   });
   await page.waitForTimeout(200);
+  const events = await page.evaluate(() => window.__events);
   const video = page.video();
   await context.close();
-  return { file: await save(video.path(), 'editor'), trim: 0.3 };
+  const file = await save(video.path(), 'editor');
+  const syncAt = syncFrame(file);
+  // Corta o marcador: o trecho começa 4 quadros (25 fps) depois da virada. O corte cai
+  // exatamente sobre um quadro; fora da grade, o assemble adiantaria a imagem em até 40 ms.
+  return { file, trim: Math.round((syncAt + 0.16) * 25) / 25, events, syncAt };
+}
+
+/**
+ * Instante (s), no vídeo bruto, em que o marcador amarelo do editor some (evento
+ * "sync"): a âncora entre o relógio da página e o tempo do vídeo.
+ */
+function syncFrame(file) {
+  // Caminho relativo (cwd = RAW): o filtro não aceita "C:" sem escapes.
+  spawnSync(
+    findFfmpeg(),
+    [
+      '-v',
+      'error',
+      '-y',
+      '-i',
+      file,
+      '-vf',
+      'scale=64:-1,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=stats.txt',
+      '-f',
+      'null',
+      '-',
+    ],
+    { cwd: RAW },
+  );
+  const frames = [];
+  for (const line of readFileSync(join(RAW, 'stats.txt'), 'utf8').split('\n')) {
+    const pts = /pts_time:([\d.]+)/.exec(line);
+    if (pts) frames.push({ t: Number(pts[1]) });
+    const yavg = /YAVG=([\d.]+)/.exec(line);
+    if (yavg && frames.length) frames.at(-1).y = Number(yavg[1]);
+  }
+  // Amarelo #f5b800 tem luma ~180; a página em branco ~255 e o editor ~20.
+  const yellow = frames.findIndex((f) => f.y > 150 && f.y < 215);
+  const after = frames.findIndex((f, i) => i > yellow && f.y < 100);
+  if (yellow < 0 || after < 0) throw new Error(`Marcador de sincronia não encontrado em ${file}`);
+  return frames[after].t;
+}
+
+/** Converte os eventos do editor e dos cartões em deixas da trilha, no tempo final. */
+function soundCues(parts) {
+  const [, editor] = parts;
+  const { starts, total } = layout(parts);
+  const anchor = editor.events.find((e) => e.type === 'sync').t;
+  const at = (event) => starts[1] + (event.t - anchor) / 1000 + editor.syncAt - editor.trim;
+  const cues = [{ type: 'intro', t: 0.05 }];
+  let lastOpen = -Infinity;
+  for (const event of editor.events) {
+    const t = at(event);
+    if (event.type === 'key') cues.push({ type: 'key', key: event.key, t });
+    if (event.type === 'open' || event.type === 'termopen') {
+      cues.push({ type: event.type, t });
+      lastOpen = t;
+    }
+    // Legenda que muda junto com a troca de arquivo já tem o sopro da transição.
+    if (event.type === 'caption' && t - lastOpen > 0.5) cues.push({ type: 'caption', t });
+    if (event.type === 'line' && event.kind === 'ok') cues.push({ type: 'tick', t });
+    if (event.type === 'line' && /Tests\s+\d+ passed/.test(event.text)) {
+      cues.push({ type: 'success', t });
+    }
+  }
+  cues.push({ type: 'outro', t: starts[2] });
+  return { cues, total };
 }
 
 async function recordFormat(key, steps) {
@@ -335,9 +414,19 @@ async function recordFormat(key, steps) {
       4,
     );
     await mkdir(OUT, { recursive: true });
-    assemble([intro, editor, outro], join(OUT, format.out), {
+    const parts = [intro, editor, outro];
+    const { cues, total } = soundCues(parts);
+    const wav = join(RAW, `trilha-${key}.wav`);
+    writeWav(wav, renderSoundtrack({ duration: total, cues }));
+    const gainDb = gainForLoudness(wav, TARGET_LUFS);
+    console.log(
+      `Trilha: ${cues.filter((c) => c.type === 'key').length} teclas registradas, ` +
+        `marcador some em ${editor.syncAt.toFixed(2)} s do bruto, ganho ${gainDb.toFixed(1)} dB`,
+    );
+    assemble(parts, join(OUT, format.out), {
       width: width * format.scale,
       height: height * format.scale,
+      audio: { file: wav, gainDb },
     });
     cover(intro, join(OUT, format.cover));
   } finally {

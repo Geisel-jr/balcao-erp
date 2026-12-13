@@ -323,12 +323,36 @@ export function probeDuration(file) {
 // ─────────────────────────────── Montagem ─────────────────────────────────────
 export const FADE = 0.35;
 
-/** Emenda os trechos com transições e grava MP4 H.264 com faixa de áudio silenciosa. */
-export function assemble(parts, out, { width, height }) {
+/**
+ * Masterização da trilha: corta acima de 15 kHz (cliques secos fazem o AAC estourar o
+ * pico em ~3 dB) e limita em -2 dBFS.
+ */
+export const MASTER_CHAIN = 'lowpass=f=15000:p=2,alimiter=limit=0.79:level=false';
+
+/**
+ * Onde cada trecho começa no vídeo montado (as transições sobrepõem FADE segundos).
+ * Um instante `t` do arquivo bruto do trecho i fica em `starts[i] + t - parts[i].trim`.
+ */
+export function layout(parts) {
+  const durations = parts.map((p) => Math.max(0.5, probeDuration(p.file) - p.trim));
+  const starts = [];
+  let total = 0;
+  durations.forEach((d, i) => {
+    starts.push(i === 0 ? 0 : total - FADE);
+    total = i === 0 ? d : total + d - FADE;
+  });
+  return { durations, starts, total };
+}
+
+/**
+ * Emenda os trechos com transições e grava MP4 H.264. Sem `audio`, a faixa de áudio é
+ * silenciosa; com `audio: { file, gainDb }`, usa a trilha (com limitador de pico).
+ */
+export function assemble(parts, out, { width, height, audio } = {}) {
   const inputs = [];
   const filters = [];
   let total = 0;
-  const durations = parts.map((p) => Math.max(0.5, probeDuration(p.file) - p.trim));
+  const { durations } = layout(parts);
   parts.forEach((p, i) => {
     inputs.push('-ss', p.trim.toFixed(2), '-i', p.file);
     filters.push(
@@ -343,14 +367,22 @@ export function assemble(parts, out, { width, height }) {
     last = `x${i}`;
     total = total + durations[i] - FADE;
   }
-  inputs.push(
-    '-f',
-    'lavfi',
-    '-t',
-    total.toFixed(2),
-    '-i',
-    'anullsrc=channel_layout=stereo:sample_rate=48000',
-  );
+  if (audio) {
+    inputs.push('-i', audio.file);
+    filters.push(
+      `[${parts.length}:a]volume=${(audio.gainDb ?? 0).toFixed(2)}dB,${MASTER_CHAIN},` +
+        `apad,atrim=0:${total.toFixed(3)}[aout]`,
+    );
+  } else {
+    inputs.push(
+      '-f',
+      'lavfi',
+      '-t',
+      total.toFixed(2),
+      '-i',
+      'anullsrc=channel_layout=stereo:sample_rate=48000',
+    );
+  }
   const ok = ffmpeg([
     ...inputs,
     '-filter_complex',
@@ -358,7 +390,7 @@ export function assemble(parts, out, { width, height }) {
     '-map',
     `[${last}]`,
     '-map',
-    `${parts.length}:a`,
+    audio ? '[aout]' : `${parts.length}:a`,
     '-c:v',
     'libx264',
     '-preset',
@@ -374,7 +406,7 @@ export function assemble(parts, out, { width, height }) {
     '-c:a',
     'aac',
     '-b:a',
-    '128k',
+    audio ? '192k' : '128k',
     '-shortest',
     '-movflags',
     '+faststart',
