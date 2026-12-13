@@ -67,7 +67,8 @@ export async function createSale(input: SaleInput, actor: Actor, opts: { at?: Da
     const lines = input.items.map((item) => {
       const product = locked.get(item.productId);
       if (!product) throw notFound('Produto não encontrado.');
-      if (!product.active) throw conflict(`O produto "${product.name}" está inativo e não pode ser vendido.`);
+      if (!product.active)
+        throw conflict(`O produto "${product.name}" está inativo e não pode ser vendido.`);
       if (product.stock_qty < item.quantity) {
         shortages.push({
           productId: product.id,
@@ -119,20 +120,35 @@ export async function createSale(input: SaleInput, actor: Actor, opts: { at?: Da
       });
     }
 
-    await audit(tx, actor, 'sale.create', 'sale', sale.id, {
-      number: sale.number,
-      totalCents: sale.totalCents,
-      items: lines.length,
-      paymentMethod: sale.paymentMethod,
-    });
+    await audit(
+      tx,
+      actor,
+      'sale.create',
+      'sale',
+      sale.id,
+      {
+        number: sale.number,
+        totalCents: sale.totalCents,
+        items: lines.length,
+        paymentMethod: sale.paymentMethod,
+      },
+      opts.at,
+    );
     return tx.sale.findUniqueOrThrow({ where: { id: sale.id }, include: detailInclude });
   });
 }
 
-export async function cancelSale(id: string, reason: string, actor: Actor, opts: { at?: Date } = {}) {
+export async function cancelSale(
+  id: string,
+  reason: string,
+  actor: Actor,
+  opts: { at?: Date } = {},
+) {
   return prisma.$transaction(async (tx) => {
     // Trava a venda: dois cancelamentos simultâneos não devolvem o estoque duas vezes.
-    const [row] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM sales WHERE id = ${id}::uuid FOR UPDATE`;
+    const [row] = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM sales WHERE id = ${id}::uuid FOR UPDATE`;
     if (!row) throw notFound('Venda não encontrada.');
     const sale = await tx.sale.findUniqueOrThrow({ where: { id }, include: { items: true } });
     if (sale.status === 'CANCELED') throw conflict('Esta venda já foi cancelada.');
@@ -160,7 +176,7 @@ export async function cancelSale(id: string, reason: string, actor: Actor, opts:
       },
       include: detailInclude,
     });
-    await audit(tx, actor, 'sale.cancel', 'sale', id, { number: sale.number, reason });
+    await audit(tx, actor, 'sale.cancel', 'sale', id, { number: sale.number, reason }, opts.at);
     return updated;
   });
 }

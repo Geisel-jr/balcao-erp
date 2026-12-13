@@ -21,8 +21,10 @@ export const reportRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook('onRequest', app.authenticate);
   app.addHook('preValidation', requirePermission('reports:read'));
 
-  app.get('/dashboard', { schema: { tags, summary: 'Indicadores do painel', querystring: rangeQuery } }, (req) =>
-    dashboard(req.query),
+  app.get(
+    '/dashboard',
+    { schema: { tags, summary: 'Indicadores do painel', querystring: rangeQuery } },
+    (req) => dashboard(req.query),
   );
 
   app.get(
@@ -31,7 +33,10 @@ export const reportRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags,
         summary: 'Vendas por dia ou mês',
-        querystring: z.intersection(rangeWithFormat, z.object({ groupBy: z.enum(['day', 'month']).default('day') })),
+        querystring: z.intersection(
+          rangeWithFormat,
+          z.object({ groupBy: z.enum(['day', 'month']).default('day') }),
+        ),
       },
     },
     async (req, reply) => {
@@ -40,7 +45,16 @@ export const reportRoutes: FastifyPluginAsyncZod = async (app) => {
       return sendCsv(
         reply,
         'vendas',
-        ['Período', 'Vendas', 'Canceladas', 'Faturamento', 'Descontos', 'Custo', 'Margem', 'Ticket médio'],
+        [
+          'Período',
+          'Vendas',
+          'Canceladas',
+          'Faturamento',
+          'Descontos',
+          'Custo',
+          'Margem',
+          'Ticket médio',
+        ],
         report.data.map((d) => [
           d.period,
           d.salesCount,
@@ -55,62 +69,100 @@ export const reportRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
-  app.get('/abc', { schema: { tags, summary: 'Curva ABC de produtos', querystring: rangeWithFormat } }, async (req, reply) => {
-    const report = await abcReport(req.query);
-    if (req.query.format !== 'csv') return report;
-    return sendCsv(
-      reply,
-      'curva-abc',
-      ['Classe', 'SKU', 'Produto', 'Categoria', 'Quantidade', 'Faturamento', 'Participação %', 'Acumulado %'],
-      report.data.map((d) => [
-        d.class,
-        d.sku,
-        d.name,
-        d.category,
-        d.quantity,
-        centsToDecimal(d.revenueCents),
-        pct(d.share),
-        pct(d.cumulativeShare),
-      ]),
-    );
-  });
+  app.get(
+    '/abc',
+    { schema: { tags, summary: 'Curva ABC de produtos', querystring: rangeWithFormat } },
+    async (req, reply) => {
+      const report = await abcReport(req.query);
+      if (req.query.format !== 'csv') return report;
+      return sendCsv(
+        reply,
+        'curva-abc',
+        [
+          'Classe',
+          'SKU',
+          'Produto',
+          'Categoria',
+          'Quantidade',
+          'Faturamento',
+          'Participação %',
+          'Acumulado %',
+        ],
+        report.data.map((d) => [
+          d.class,
+          d.sku,
+          d.name,
+          d.category,
+          d.quantity,
+          centsToDecimal(d.revenueCents),
+          pct(d.share),
+          pct(d.cumulativeShare),
+        ]),
+      );
+    },
+  );
 
-  app.get('/reorder', { schema: { tags, summary: 'Sugestão de reposição', querystring: formatQuery } }, async (req, reply) => {
-    const report = await reorderReport();
-    if (req.query.format !== 'csv') return report;
-    return sendCsv(
-      reply,
-      'reposicao',
-      ['SKU', 'Produto', 'Fornecedor', 'Saldo', 'Mínimo', 'Vendido 30d', 'Dias de cobertura', 'Sugestão', 'Custo estimado'],
-      report.data.map((d) => [
-        d.sku,
-        d.name,
-        d.supplier,
-        d.stockQty,
-        d.minStock,
-        d.sold30d,
-        d.daysOfCover,
-        d.suggestedQty,
-        centsToDecimal(d.estimatedCostCents),
-      ]),
-    );
-  });
+  app.get(
+    '/reorder',
+    { schema: { tags, summary: 'Sugestão de reposição', querystring: formatQuery } },
+    async (req, reply) => {
+      const report = await reorderReport();
+      if (req.query.format !== 'csv') return report;
+      return sendCsv(
+        reply,
+        'reposicao',
+        [
+          'SKU',
+          'Produto',
+          'Fornecedor',
+          'Saldo',
+          'Mínimo',
+          'Vendido 30d',
+          'Dias de cobertura',
+          'Sugestão',
+          'Custo estimado',
+        ],
+        report.data.map((d) => [
+          d.sku,
+          d.name,
+          d.supplier,
+          d.stockQty,
+          d.minStock,
+          d.sold30d,
+          d.daysOfCover,
+          d.suggestedQty,
+          centsToDecimal(d.estimatedCostCents),
+        ]),
+      );
+    },
+  );
 
-  app.get('/valuation', { schema: { tags, summary: 'Valor do estoque por categoria', querystring: formatQuery } }, async (req, reply) => {
-    const report = await valuationReport();
-    if (req.query.format !== 'csv') return report;
-    return sendCsv(
-      reply,
-      'valorizacao-estoque',
-      ['Categoria', 'Produtos', 'Unidades', 'Valor a custo', 'Valor de venda', 'Margem potencial'],
-      report.data.map((d) => [
-        d.name,
-        d.products,
-        d.units,
-        centsToDecimal(d.costValueCents),
-        centsToDecimal(d.saleValueCents),
-        centsToDecimal(d.potentialMarginCents),
-      ]),
-    );
-  });
+  app.get(
+    '/valuation',
+    { schema: { tags, summary: 'Valor do estoque por categoria', querystring: formatQuery } },
+    async (req, reply) => {
+      const report = await valuationReport();
+      if (req.query.format !== 'csv') return report;
+      return sendCsv(
+        reply,
+        'valorizacao-estoque',
+        [
+          'Categoria',
+          'Produtos',
+          'Unidades',
+          'Valor a custo',
+          'Valor de venda',
+          'Margem potencial',
+        ],
+        report.data.map((d) => [
+          d.name,
+          d.products,
+          d.units,
+          centsToDecimal(d.costValueCents),
+          centsToDecimal(d.saleValueCents),
+          centsToDecimal(d.potentialMarginCents),
+        ]),
+      );
+    },
+  );
 };

@@ -48,7 +48,9 @@ export async function dashboard(r: DateRange) {
         ON s.status = 'COMPLETED' AND (s.created_at AT TIME ZONE ${STORE_TZ})::date = d.day::date
       GROUP BY d.day
       ORDER BY d.day`,
-    prisma.$queryRaw<{ product_id: string; sku: string; name: string; quantity: number; revenue: bigint }[]>`
+    prisma.$queryRaw<
+      { product_id: string; sku: string; name: string; quantity: number; revenue: bigint }[]
+    >`
       SELECT p.id AS product_id, p.sku, p.name,
              SUM(si.quantity)::int AS quantity, SUM(si.total_cents)::bigint AS revenue
       FROM sale_items si
@@ -87,7 +89,11 @@ export async function dashboard(r: DateRange) {
     lowStockCount: stock?.low_stock ?? 0,
     stockValueCents: n(stock?.stock_value),
     previous,
-    dailySales: daily.map((d) => ({ date: d.date, revenueCents: n(d.revenue), salesCount: d.sales_count })),
+    dailySales: daily.map((d) => ({
+      date: d.date,
+      revenueCents: n(d.revenue),
+      salesCount: d.sales_count,
+    })),
     topProducts: top.map((t) => ({
       productId: t.product_id,
       sku: t.sku,
@@ -100,7 +106,11 @@ export async function dashboard(r: DateRange) {
       revenueCents: n(p.revenue),
       salesCount: p.sales_count,
     })),
-    byCategory: byCategory.map((c) => ({ categoryId: c.category_id, name: c.name, revenueCents: n(c.revenue) })),
+    byCategory: byCategory.map((c) => ({
+      categoryId: c.category_id,
+      name: c.name,
+      revenueCents: n(c.revenue),
+    })),
   };
 }
 
@@ -154,14 +164,28 @@ export async function salesReport(r: DateRange, groupBy: 'day' | 'month') {
       costCents: acc.costCents + d.costCents,
       marginCents: acc.marginCents + d.marginCents,
     }),
-    { salesCount: 0, canceledCount: 0, revenueCents: 0, discountCents: 0, costCents: 0, marginCents: 0 },
+    {
+      salesCount: 0,
+      canceledCount: 0,
+      revenueCents: 0,
+      discountCents: 0,
+      costCents: 0,
+      marginCents: 0,
+    },
   );
   return { range: r, groupBy, data, totals };
 }
 
 export async function abcReport(r: DateRange) {
   const rows = await prisma.$queryRaw<
-    { product_id: string; sku: string; name: string; category: string; quantity: number; revenue: bigint }[]
+    {
+      product_id: string;
+      sku: string;
+      name: string;
+      category: string;
+      quantity: number;
+      revenue: bigint;
+    }[]
   >`
     SELECT p.id AS product_id, p.sku, p.name, c.name AS category,
            SUM(si.quantity)::int AS quantity, SUM(si.total_cents)::bigint AS revenue
@@ -186,7 +210,10 @@ export async function abcReport(r: DateRange) {
     (['A', 'B', 'C'] as AbcClass[]).map((cls) => {
       const items = data.filter((d) => d.class === cls);
       const revenueCents = items.reduce((s, d) => s + d.revenueCents, 0);
-      return [cls, { products: items.length, revenueCents, share: total ? revenueCents / total : 0 }];
+      return [
+        cls,
+        { products: items.length, revenueCents, share: total ? revenueCents / total : 0 },
+      ];
     }),
   ) as Record<AbcClass, { products: number; revenueCents: number; share: number }>;
   return { range: r, data, summary };
@@ -254,7 +281,14 @@ export async function reorderReport() {
 
 export async function valuationReport() {
   const rows = await prisma.$queryRaw<
-    { category_id: string; name: string; products: number; units: bigint; cost_value: bigint; sale_value: bigint }[]
+    {
+      category_id: string;
+      name: string;
+      products: number;
+      units: bigint;
+      cost_value: bigint;
+      sale_value: bigint;
+    }[]
   >`
     SELECT c.id AS category_id, c.name, COUNT(p.id)::int AS products,
            COALESCE(SUM(p.stock_qty), 0)::bigint AS units,

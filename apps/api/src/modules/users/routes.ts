@@ -68,7 +68,12 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
       };
       const [total, data] = await prisma.$transaction([
         prisma.user.count({ where }),
-        prisma.user.findMany({ where, select: publicUser, orderBy: { name: 'asc' }, ...skipTake(page, pageSize) }),
+        prisma.user.findMany({
+          where,
+          select: publicUser,
+          orderBy: { name: 'asc' },
+          ...skipTake(page, pageSize),
+        }),
       ]);
       return { data, meta: paginate(total, page, pageSize) };
     },
@@ -101,7 +106,9 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
       if (id === req.auth.id) {
         if (!data.active) throw conflict('Você não pode desativar o próprio usuário.');
         if (!role.permissions.some((p) => p.permissionKey === 'users:manage')) {
-          throw conflict('Você perderia o acesso à gestão de usuários. Peça a outro administrador.');
+          throw conflict(
+            'Você perderia o acesso à gestão de usuários. Peça a outro administrador.',
+          );
         }
       }
 

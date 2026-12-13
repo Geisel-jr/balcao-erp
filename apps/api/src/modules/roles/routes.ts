@@ -10,14 +10,22 @@ import { requirePermission } from '../auth/plugin.js';
 const tags = ['Perfis de acesso'];
 
 const keys = z
-  .array(z.string().refine(isPermissionKey, { error: (iss) => `Permissão desconhecida: ${String(iss.input)}` }))
+  .array(
+    z
+      .string()
+      .refine(isPermissionKey, { error: (iss) => `Permissão desconhecida: ${String(iss.input)}` }),
+  )
   .max(100)
   .transform((list) => [...new Set(list)].sort());
 
-const roleWithPermissions = { permissions: { select: { permissionKey: true } }, _count: { select: { users: true } } } as const;
+const roleWithPermissions = {
+  permissions: { select: { permissionKey: true } },
+  _count: { select: { users: true } },
+} as const;
 
 type RoleRow = Awaited<ReturnType<typeof findRole>>;
-const findRole = (id: string) => prisma.role.findUniqueOrThrow({ where: { id }, include: roleWithPermissions });
+const findRole = (id: string) =>
+  prisma.role.findUniqueOrThrow({ where: { id }, include: roleWithPermissions });
 
 const serialize = ({ permissions, _count, ...role }: RoleRow) => ({
   ...role,
@@ -34,7 +42,10 @@ export const roleRoutes: FastifyPluginAsyncZod = async (app) => {
   }));
 
   app.get('/roles', { schema: { tags } }, async () => {
-    const roles = await prisma.role.findMany({ include: roleWithPermissions, orderBy: { createdAt: 'asc' } });
+    const roles = await prisma.role.findMany({
+      include: roleWithPermissions,
+      orderBy: { createdAt: 'asc' },
+    });
     return { data: roles.map(serialize) };
   });
 
@@ -59,7 +70,10 @@ export const roleRoutes: FastifyPluginAsyncZod = async (app) => {
       const { keys: permissionKeys, ...data } = req.body;
       const role = await prisma.$transaction(async (tx) => {
         const r = await tx.role.create({
-          data: { ...data, permissions: { create: permissionKeys.map((permissionKey) => ({ permissionKey })) } },
+          data: {
+            ...data,
+            permissions: { create: permissionKeys.map((permissionKey) => ({ permissionKey })) },
+          },
         });
         await audit(tx, actorOf(req), 'role.create', 'role', r.id, req.body);
         return r;
@@ -70,13 +84,22 @@ export const roleRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.put(
     '/roles/:id/permissions',
-    { schema: { tags, summary: 'Definir as permissões de um perfil', params: idParams, body: z.object({ keys }) } },
+    {
+      schema: {
+        tags,
+        summary: 'Definir as permissões de um perfil',
+        params: idParams,
+        body: z.object({ keys }),
+      },
+    },
     async (req) => {
       const { id } = req.params;
       const role = await prisma.role.findUnique({ where: { id }, include: roleWithPermissions });
       if (!role) throw notFound('Perfil não encontrado.');
       if (id === req.auth.role.id && !req.body.keys.includes('users:manage')) {
-        throw conflict('Você perderia o acesso à gestão de usuários. Use outro administrador para isso.');
+        throw conflict(
+          'Você perderia o acesso à gestão de usuários. Use outro administrador para isso.',
+        );
       }
       const before = role.permissions.map((p) => p.permissionKey);
       const after: string[] = req.body.keys;
@@ -95,10 +118,15 @@ export const roleRoutes: FastifyPluginAsyncZod = async (app) => {
   );
 
   app.delete('/roles/:id', { schema: { tags, params: idParams } }, async (req, reply) => {
-    const role = await prisma.role.findUnique({ where: { id: req.params.id }, include: roleWithPermissions });
+    const role = await prisma.role.findUnique({
+      where: { id: req.params.id },
+      include: roleWithPermissions,
+    });
     if (!role) throw notFound('Perfil não encontrado.');
     if (role._count.users > 0) {
-      throw conflict(`O perfil tem ${role._count.users} usuário(s). Mova-os para outro perfil antes.`);
+      throw conflict(
+        `O perfil tem ${role._count.users} usuário(s). Mova-os para outro perfil antes.`,
+      );
     }
     await prisma.$transaction(async (tx) => {
       await tx.role.delete({ where: { id: role.id } });

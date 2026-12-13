@@ -8,7 +8,10 @@ import { can, requirePermission } from '../auth/plugin.js';
 import { cancelSale, createSale, getSale, listSales, saleBody, saleListQuery } from './service.js';
 
 const tags = ['Vendas'];
-const scopeOf = (req: FastifyRequest) => ({ userId: req.auth.id, readAll: can(req, 'sales:read_all') });
+const scopeOf = (req: FastifyRequest) => ({
+  userId: req.auth.id,
+  readAll: can(req, 'sales:read_all'),
+});
 
 export const saleRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook('onRequest', app.authenticate);
@@ -24,13 +27,19 @@ export const saleRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     '/:id',
-    { preValidation: requirePermission('sales:read', 'sales:read_all'), schema: { tags, params: idParams } },
+    {
+      preValidation: requirePermission('sales:read', 'sales:read_all'),
+      schema: { tags, params: idParams },
+    },
     (req) => getSale(req.params.id, scopeOf(req)),
   );
 
   app.post(
     '/',
-    { preValidation: requirePermission('sales:create'), schema: { tags, summary: 'Finalizar venda (PDV)', body: saleBody } },
+    {
+      preValidation: requirePermission('sales:create'),
+      schema: { tags, summary: 'Finalizar venda (PDV)', body: saleBody },
+    },
     async (req, reply) => reply.status(201).send(await createSale(req.body, actorOf(req))),
   );
 
@@ -42,7 +51,9 @@ export const saleRoutes: FastifyPluginAsyncZod = async (app) => {
         tags,
         summary: 'Cancelar venda e estornar o estoque',
         params: idParams,
-        body: z.object({ reason: z.string().trim().min(5, 'Informe o motivo do cancelamento').max(500) }),
+        body: z.object({
+          reason: z.string().trim().min(5, 'Informe o motivo do cancelamento').max(500),
+        }),
       },
     },
     (req) => cancelSale(req.params.id, req.body.reason, actorOf(req)),

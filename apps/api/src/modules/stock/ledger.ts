@@ -76,7 +76,12 @@ export async function applyMovement(tx: Tx, input: MovementInput) {
 
   const costCents =
     COST_AFFECTING.has(input.type) && input.unitCostCents !== undefined
-      ? weightedAverageCost(product.stock_qty, product.cost_cents, input.quantity, input.unitCostCents)
+      ? weightedAverageCost(
+          product.stock_qty,
+          product.cost_cents,
+          input.quantity,
+          input.unitCostCents,
+        )
       : product.cost_cents;
 
   await tx.product.update({

@@ -17,7 +17,9 @@ export const purchaseRoutes: FastifyPluginAsyncZod = async (app) => {
       preValidation: requirePermission('purchases:read'),
       schema: {
         tags,
-        querystring: paginationQuery.extend(dateRangeQuery.shape).extend({ supplierId: z.uuid().optional() }),
+        querystring: paginationQuery
+          .extend(dateRangeQuery.shape)
+          .extend({ supplierId: z.uuid().optional() }),
       },
     },
     (req) => listPurchases(req.query),

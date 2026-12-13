@@ -17,6 +17,8 @@ export async function audit(
   entity: string,
   entityId: string | null,
   data?: unknown,
+  /** Data do evento; só a carga histórica (seed) informa. */
+  at?: Date,
 ) {
   await db.auditLog.create({
     data: {
@@ -25,7 +27,11 @@ export async function audit(
       action,
       entity,
       entityId,
-      data: data === undefined ? Prisma.DbNull : (JSON.parse(JSON.stringify(data)) as Prisma.InputJsonValue),
+      data:
+        data === undefined
+          ? Prisma.DbNull
+          : (JSON.parse(JSON.stringify(data)) as Prisma.InputJsonValue),
+      ...(at && { createdAt: at }),
     },
   });
 }

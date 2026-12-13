@@ -57,17 +57,25 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
-  app.post('/logout', { schema: { tags: ['Autenticação'], summary: 'Sair' } }, async (_req, reply) => {
-    reply.clearCookie(AUTH_COOKIE, { path: '/' });
-    return reply.status(204).send();
-  });
+  app.post(
+    '/logout',
+    { schema: { tags: ['Autenticação'], summary: 'Sair' } },
+    async (_req, reply) => {
+      reply.clearCookie(AUTH_COOKIE, { path: '/' });
+      return reply.status(204).send();
+    },
+  );
 
   const privateRoutes: FastifyPluginAsyncZod = async (priv) => {
     priv.addHook('onRequest', priv.authenticate);
 
-    priv.get('/me', { schema: { tags: ['Autenticação'], summary: 'Usuário da sessão' } }, (req) => ({
-      user: serializeUser(req.auth),
-    }));
+    priv.get(
+      '/me',
+      { schema: { tags: ['Autenticação'], summary: 'Usuário da sessão' } },
+      (req) => ({
+        user: serializeUser(req.auth),
+      }),
+    );
 
     priv.put(
       '/password',
@@ -77,7 +85,10 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
           summary: 'Trocar a própria senha',
           body: z.object({
             currentPassword: z.string().min(1),
-            newPassword: z.string().min(8, 'A nova senha precisa ter ao menos 8 caracteres').max(200),
+            newPassword: z
+              .string()
+              .min(8, 'A nova senha precisa ter ao menos 8 caracteres')
+              .max(200),
           }),
         },
       },

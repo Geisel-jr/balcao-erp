@@ -26,7 +26,10 @@ export function registerErrorHandling(app: FastifyInstance) {
         error: {
           code: 'VALIDATION',
           message: 'Dados inválidos.',
-          details: error.validation.map((v) => ({ path: toPath(v.instancePath), message: v.message })),
+          details: error.validation.map((v) => ({
+            path: toPath(v.instancePath),
+            message: v.message,
+          })),
         },
       });
     }
@@ -41,7 +44,11 @@ export function registerErrorHandling(app: FastifyInstance) {
       if (error.code === 'P2002') {
         const target = (error.meta?.target ?? error.meta?.driverAdapterError) as unknown;
         return reply.status(409).send({
-          error: { code: 'CONFLICT', message: 'Já existe um registro com esses dados.', details: { target } },
+          error: {
+            code: 'CONFLICT',
+            message: 'Já existe um registro com esses dados.',
+            details: { target },
+          },
         });
       }
       if (error.code === 'P2025') {

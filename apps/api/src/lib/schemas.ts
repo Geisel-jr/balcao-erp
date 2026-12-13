@@ -19,7 +19,10 @@ export const dateRangeQuery = z.object({
 });
 
 /** Rejeita o mesmo produto em duas linhas do mesmo documento. */
-export const uniqueProducts = <T extends { productId: string }>(items: T[], ctx: z.RefinementCtx) => {
+export const uniqueProducts = <T extends { productId: string }>(
+  items: T[],
+  ctx: z.RefinementCtx,
+) => {
   const seen = new Set<string>();
   items.forEach((item, i) => {
     if (seen.has(item.productId)) {

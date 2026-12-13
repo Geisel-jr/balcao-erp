@@ -16,15 +16,19 @@ const tags = ['Categorias'];
 export const categoryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook('onRequest', app.authenticate);
 
-  app.get('/', { preValidation: requirePermission('products:read'), schema: { tags } }, async () => {
-    const rows = await prisma.category.findMany({
-      orderBy: { name: 'asc' },
-      include: { _count: { select: { products: true } } },
-    });
-    return {
-      data: rows.map(({ _count, ...c }) => ({ ...c, productCount: _count.products })),
-    };
-  });
+  app.get(
+    '/',
+    { preValidation: requirePermission('products:read'), schema: { tags } },
+    async () => {
+      const rows = await prisma.category.findMany({
+        orderBy: { name: 'asc' },
+        include: { _count: { select: { products: true } } },
+      });
+      return {
+        data: rows.map(({ _count, ...c }) => ({ ...c, productCount: _count.products })),
+      };
+    },
+  );
 
   app.post(
     '/',
@@ -41,7 +45,10 @@ export const categoryRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.put(
     '/:id',
-    { preValidation: requirePermission('products:write'), schema: { tags, params: idParams, body } },
+    {
+      preValidation: requirePermission('products:write'),
+      schema: { tags, params: idParams, body },
+    },
     async (req) =>
       prisma.$transaction(async (tx) => {
         const c = await tx.category.update({ where: { id: req.params.id }, data: req.body });
@@ -66,7 +73,9 @@ export const categoryRoutes: FastifyPluginAsyncZod = async (app) => {
       }
       await prisma.$transaction(async (tx) => {
         await tx.category.delete({ where: { id: category.id } });
-        await audit(tx, actorOf(req), 'category.delete', 'category', category.id, { name: category.name });
+        await audit(tx, actorOf(req), 'category.delete', 'category', category.id, {
+          name: category.name,
+        });
       });
       return reply.status(204).send();
     },

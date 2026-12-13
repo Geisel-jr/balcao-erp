@@ -82,7 +82,10 @@ export const stockRoutes: FastifyPluginAsyncZod = async (app) => {
           balanceAfter: m.balanceAfter,
           note: m.note,
         });
-        return tx.stockMovement.findUniqueOrThrow({ where: { id: m.id }, include: movementInclude });
+        return tx.stockMovement.findUniqueOrThrow({
+          where: { id: m.id },
+          include: movementInclude,
+        });
       });
       return reply.status(201).send(movement);
     },

@@ -23,8 +23,14 @@ export const rangeQuery = z
     const end = to ?? todayInStore();
     return { from: from ?? addDays(end, -29), to: end };
   })
-  .refine((r) => r.from <= r.to, { message: 'A data inicial deve ser anterior à final', path: ['from'] })
-  .refine((r) => daysBetween(r.from, r.to) <= 731, { message: 'Período máximo de 2 anos', path: ['from'] });
+  .refine((r) => r.from <= r.to, {
+    message: 'A data inicial deve ser anterior à final',
+    path: ['from'],
+  })
+  .refine((r) => daysBetween(r.from, r.to) <= 731, {
+    message: 'Período máximo de 2 anos',
+    path: ['from'],
+  });
 
 export type DateRange = z.infer<typeof rangeQuery>;
 

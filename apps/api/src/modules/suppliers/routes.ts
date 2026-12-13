@@ -17,7 +17,10 @@ const body = z.object({
     .nullish()
     .transform((v) => (v ? onlyDigits(v) : null))
     .refine((v) => v === null || isValidDocument(v), 'CNPJ ou CPF inválido'),
-  email: z.union([z.email(), z.literal('')]).nullish().transform((v) => v || null),
+  email: z
+    .union([z.email(), z.literal('')])
+    .nullish()
+    .transform((v) => v || null),
   phone: optionalText(20),
   contactName: optionalText(120),
   active: z.boolean().default(true),
@@ -74,7 +77,10 @@ export const supplierRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     '/:id',
-    { preValidation: requirePermission('products:read', 'purchases:read'), schema: { tags, params: idParams } },
+    {
+      preValidation: requirePermission('products:read', 'purchases:read'),
+      schema: { tags, params: idParams },
+    },
     async (req) => {
       const s = await prisma.supplier.findUnique({ where: { id: req.params.id } });
       if (!s) throw notFound('Fornecedor não encontrado.');
@@ -97,7 +103,10 @@ export const supplierRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.put(
     '/:id',
-    { preValidation: requirePermission('products:write'), schema: { tags, params: idParams, body } },
+    {
+      preValidation: requirePermission('products:write'),
+      schema: { tags, params: idParams, body },
+    },
     async (req) =>
       prisma.$transaction(async (tx) => {
         const s = await tx.supplier.update({ where: { id: req.params.id }, data: req.body });

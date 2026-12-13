@@ -72,12 +72,20 @@ export async function createPurchase(input: PurchaseInput, actor: Actor, opts: {
       });
     }
 
-    await audit(tx, actor, 'purchase.create', 'purchase', purchase.id, {
-      number: purchase.number,
-      supplier: supplier.name,
-      totalCents: purchase.totalCents,
-      items: items.length,
-    });
+    await audit(
+      tx,
+      actor,
+      'purchase.create',
+      'purchase',
+      purchase.id,
+      {
+        number: purchase.number,
+        supplier: supplier.name,
+        totalCents: purchase.totalCents,
+        items: items.length,
+      },
+      opts.at,
+    );
     return tx.purchase.findUniqueOrThrow({ where: { id: purchase.id }, include: detailInclude });
   });
 }

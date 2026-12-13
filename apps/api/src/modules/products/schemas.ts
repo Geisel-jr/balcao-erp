@@ -16,12 +16,18 @@ export const productBody = z.object({
     .trim()
     .nullish()
     .transform((v) => v || null)
-    .refine((v) => v === null || /^\d{8,14}$/.test(v), 'O código de barras deve ter de 8 a 14 dígitos'),
+    .refine(
+      (v) => v === null || /^\d{8,14}$/.test(v),
+      'O código de barras deve ter de 8 a 14 dígitos',
+    ),
   name: z.string().trim().min(2).max(160),
   description: optionalText(2000),
   unit: z.enum(UNITS).default('UN'),
   categoryId: z.uuid('Selecione uma categoria'),
-  supplierId: z.uuid().nullish().transform((v) => v ?? null),
+  supplierId: z
+    .uuid()
+    .nullish()
+    .transform((v) => v ?? null),
   priceCents: z.number().int().min(0).max(100_000_000),
   minStock: z.number().int().min(0).max(1_000_000).default(0),
   active: z.boolean().default(true),
@@ -40,7 +46,10 @@ export const productListQuery = z.object({
   search: z.string().trim().max(100).optional(),
   categoryId: z.uuid().optional(),
   supplierId: z.uuid().optional(),
-  lowStock: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  lowStock: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
   active: z.enum(['true', 'false', 'all']).default('true'),
   sort: z.enum(['name', 'sku', 'stockQty', 'priceCents', 'updatedAt']).default('name'),
   order: z.enum(['asc', 'desc']).default('asc'),

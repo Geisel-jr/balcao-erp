@@ -1,7 +1,10 @@
 /** Catálogo de permissões. Os perfis são dados no banco; isto é só o vocabulário. */
 export const PERMISSIONS = {
   'products:read': { group: 'Catálogo', label: 'Ver produtos, categorias e fornecedores' },
-  'products:write': { group: 'Catálogo', label: 'Cadastrar e editar produtos, categorias e fornecedores' },
+  'products:write': {
+    group: 'Catálogo',
+    label: 'Cadastrar e editar produtos, categorias e fornecedores',
+  },
   'stock:read': { group: 'Estoque', label: 'Ver saldos e movimentações' },
   'stock:adjust': { group: 'Estoque', label: 'Ajustar estoque e registrar perdas' },
   'purchases:read': { group: 'Estoque', label: 'Ver entradas de mercadoria' },
