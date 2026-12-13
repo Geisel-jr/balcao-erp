@@ -25,7 +25,8 @@
     "screenshots": "node scripts/screenshots.mjs",
     "db:demo": "npm run db:demo -w apps/api",
     "demo:video": "node scripts/demo-video.mjs",
-    "social:videos": "node scripts/social-videos.mjs"
+    "social:videos": "node scripts/social-videos.mjs",
+    "code:video": "node scripts/code-video.mjs"
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,
@@ -40,6 +41,7 @@
     "globals": "^17.15.0",
     "playwright-core": "^1.66.0",
     "prettier": "^3.10.2",
+    "shiki": "^4.6.1",
     "typescript-eslint": "^8.75.0"
   },
   "overrides": {

@@ -101,6 +101,7 @@ A documentação interativa da API (OpenAPI) fica em **http://localhost:3333/api
 | `npm run db:demo` | **Apaga** o banco de desenvolvimento e recria os dados de demonstração do zero |
 | `npm run demo:video` | Grava um vídeo guiado de todo o sistema (legendas e cursor incluídos) em `media/`, em WebM e, com `ffmpeg` instalado, em MP4 |
 | `npm run social:videos` | Gera vídeos para redes sociais em `media/social/`: clipes e Reel verticais (1080×1920) para o Instagram e um vídeo de 1920×1080 para o LinkedIn, com cartões de abertura e encerramento (requer `ffmpeg`) |
+| `npm run code:video` | Grava em `media/code/` um vídeo do código sendo digitado num editor (modelo de dados, regras no banco, trava de linha e o teste de concorrência), terminando com a suíte de testes rodando; sai em 1920×1080 e em 1080×1920 para Reels (requer `ffmpeg`) |
 
 ## Modelagem de dados
 

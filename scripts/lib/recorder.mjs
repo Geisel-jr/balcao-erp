@@ -319,3 +319,72 @@ export function probeDuration(file) {
   );
   return Number(out.stdout.trim());
 }
+
+// ─────────────────────────────── Montagem ─────────────────────────────────────
+export const FADE = 0.35;
+
+/** Emenda os trechos com transições e grava MP4 H.264 com faixa de áudio silenciosa. */
+export function assemble(parts, out, { width, height }) {
+  const inputs = [];
+  const filters = [];
+  let total = 0;
+  const durations = parts.map((p) => Math.max(0.5, probeDuration(p.file) - p.trim));
+  parts.forEach((p, i) => {
+    inputs.push('-ss', p.trim.toFixed(2), '-i', p.file);
+    filters.push(
+      `[${i}:v]fps=30,scale=${width}:${height}:flags=lanczos,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[v${i}]`,
+    );
+  });
+  let last = 'v0';
+  total = durations[0];
+  for (let i = 1; i < parts.length; i++) {
+    const offset = (total - FADE).toFixed(2);
+    filters.push(`[${last}][v${i}]xfade=transition=fade:duration=${FADE}:offset=${offset}[x${i}]`);
+    last = `x${i}`;
+    total = total + durations[i] - FADE;
+  }
+  inputs.push(
+    '-f',
+    'lavfi',
+    '-t',
+    total.toFixed(2),
+    '-i',
+    'anullsrc=channel_layout=stereo:sample_rate=48000',
+  );
+  const ok = ffmpeg([
+    ...inputs,
+    '-filter_complex',
+    filters.join(';'),
+    '-map',
+    `[${last}]`,
+    '-map',
+    `${parts.length}:a`,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'slow',
+    '-crf',
+    '18',
+    '-profile:v',
+    'high',
+    '-pix_fmt',
+    'yuv420p',
+    '-r',
+    '30',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '128k',
+    '-shortest',
+    '-movflags',
+    '+faststart',
+    out,
+  ]);
+  if (!ok) throw new Error(`ffmpeg falhou ao montar ${out}`);
+  console.log(`✓ ${out} (${total.toFixed(1)} s)`);
+}
+
+export function cover(cardPart, out) {
+  ffmpeg(['-sseof', '-0.2', '-i', cardPart.file, '-frames:v', '1', out]);
+  console.log(`✓ ${out}`);
+}
