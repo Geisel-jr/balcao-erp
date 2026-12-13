@@ -13,6 +13,9 @@ import { loadConfig } from './config.js';
 import { registerErrorHandling } from './lib/error-handler.js';
 import { authPlugin } from './modules/auth/plugin.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { categoryRoutes } from './modules/categories/routes.js';
+import { productRoutes } from './modules/products/routes.js';
+import { supplierRoutes } from './modules/suppliers/routes.js';
 
 z.config(z.locales.pt());
 
@@ -51,6 +54,9 @@ export async function buildApp(opts: BuildAppOptions = {}) {
 
   app.get('/api/health', { schema: { hide: true } }, () => ({ status: 'ok' }));
   await app.register(authRoutes, { prefix: '/api/auth' });
+  await app.register(categoryRoutes, { prefix: '/api/categories' });
+  await app.register(supplierRoutes, { prefix: '/api/suppliers' });
+  await app.register(productRoutes, { prefix: '/api/products' });
 
   return app;
 }

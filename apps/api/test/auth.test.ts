@@ -10,7 +10,7 @@ beforeAll(async () => {
   app = await buildApp();
   app.register(async (scope) => {
     scope.addHook('onRequest', scope.authenticate);
-    scope.get('/api/__relatorio', { preHandler: requirePermission('reports:read') }, () => ({ ok: true }));
+    scope.get('/api/__relatorio', { preValidation: requirePermission('reports:read') }, () => ({ ok: true }));
   });
   await app.ready();
 });
