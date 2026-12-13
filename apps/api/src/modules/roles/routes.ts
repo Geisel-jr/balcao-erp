@@ -10,7 +10,7 @@ import { requirePermission } from '../auth/plugin.js';
 const tags = ['Perfis de acesso'];
 
 const keys = z
-  .array(z.string().refine(isPermissionKey, (k) => ({ message: `Permissão desconhecida: ${k}` })))
+  .array(z.string().refine(isPermissionKey, { error: (iss) => `Permissão desconhecida: ${String(iss.input)}` }))
   .max(100)
   .transform((list) => [...new Set(list)].sort());
 
@@ -79,14 +79,15 @@ export const roleRoutes: FastifyPluginAsyncZod = async (app) => {
         throw conflict('Você perderia o acesso à gestão de usuários. Use outro administrador para isso.');
       }
       const before = role.permissions.map((p) => p.permissionKey);
+      const after: string[] = req.body.keys;
       await prisma.$transaction(async (tx) => {
         await tx.rolePermission.deleteMany({ where: { roleId: id } });
         await tx.rolePermission.createMany({
           data: req.body.keys.map((permissionKey) => ({ roleId: id, permissionKey })),
         });
         await audit(tx, actorOf(req), 'role.permissions', 'role', id, {
-          added: req.body.keys.filter((k) => !before.includes(k)),
-          removed: before.filter((k) => !req.body.keys.includes(k)),
+          added: after.filter((k) => !before.includes(k)),
+          removed: before.filter((k) => !after.includes(k)),
         });
       });
       return serialize(await findRole(id));
